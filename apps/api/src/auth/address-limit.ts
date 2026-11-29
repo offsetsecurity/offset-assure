@@ -37,9 +37,29 @@ function current(address: string, now: number): Tally | undefined {
   return t;
 }
 
-/** True when this address has used up its failed sign-ins for now. */
+/**
+ * Sign-ins from each address still being checked. A password check is slow on
+ * purpose, so without this many guesses sent together would all pass the
+ * limit before the first of them had failed and been counted.
+ */
+const inFlight = new Map<string, number>();
+
+/** True when this address has used up its failed sign-ins for now, counting those still being checked. */
 export function addressBlocked(address: string, now = Date.now()): boolean {
-  return (current(address, now)?.count ?? 0) >= ADDRESS_MAX_FAILED;
+  return (current(address, now)?.count ?? 0) + (inFlight.get(address) ?? 0) >= ADDRESS_MAX_FAILED;
+}
+
+/** Holds a place for one sign-in from this address until the returned function is called. */
+export function reserveAddressAttempt(address: string): () => void {
+  inFlight.set(address, (inFlight.get(address) ?? 0) + 1);
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    const left = (inFlight.get(address) ?? 1) - 1;
+    if (left > 0) inFlight.set(address, left);
+    else inFlight.delete(address);
+  };
 }
 
 /** Counts one failure. Returns the count, so the caller can note the moment it reaches the limit. */
@@ -58,4 +78,5 @@ export function noteAddressFailure(address: string, now = Date.now()): number {
 /** For tests. */
 export function resetAddressLimits(): void {
   tallies.clear();
+  inFlight.clear();
 }
