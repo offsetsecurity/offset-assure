@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { canRead } from "../auth/rbac.js";
 import { audit } from "../audit/audit.js";
-import { notFound } from "../lib/errors.js";
+import { HttpError, notFound } from "../lib/errors.js";
 import { packMeta } from "../lib/pack.js";
 import { query } from "../db/pool.js";
 import { REPORTS, renderReport } from "../reports/definitions.js";
@@ -23,6 +23,31 @@ const idParam = z.object({ id: z.string().max(60) });
 async function available(): Promise<typeof REPORTS> {
   const features = (await packMeta()).features ?? {};
   return REPORTS.filter((r) => !r.requires || features[r.requires]);
+}
+
+/**
+ * Laying out a PDF is heavy work on the one thread that answers everybody, and
+ * any signed-in account may ask for one (security scan F9, Nov 2026). So they
+ * are made one at a time, a few may wait, and past that the answer is "busy".
+ * Each address may also ask only so often.
+ */
+export const REPORT_RATE = { max: 20, timeWindow: "1 minute" } as const;
+const MAX_WAITING = 4;
+let renderChain: Promise<unknown> = Promise.resolve();
+let waiting = 0;
+
+async function oneRenderAtATime<T>(work: () => Promise<T>): Promise<T> {
+  if (waiting >= MAX_WAITING) {
+    throw new HttpError(503, "Reports are busy being made. Try again in a moment.");
+  }
+  waiting += 1;
+  const run = renderChain.then(work, work);
+  renderChain = run.catch(() => {});
+  try {
+    return await run;
+  } finally {
+    waiting -= 1;
+  }
 }
 
 export async function reportRoutes(app: FastifyInstance): Promise<void> {
@@ -51,13 +76,13 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
     };
   });
 
-  app.get("/api/v1/reports/:id", { preHandler: canRead }, async (request, reply) => {
+  app.get("/api/v1/reports/:id", { preHandler: canRead, config: { rateLimit: REPORT_RATE } }, async (request, reply) => {
     const { id } = idParam.parse(request.params);
     const spec = (await available()).find((r) => r.id === id);
     if (!spec) throw notFound("No such report.");
 
     const who = request.user?.name ?? request.user?.username ?? "unknown";
-    const pdf = await renderReport(spec, who);
+    const pdf = await oneRenderAtATime(() => renderReport(spec, who));
 
     await audit(request, {
       action: "Report generated",
