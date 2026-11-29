@@ -47,6 +47,7 @@ const smtpBody = z
     fromAddress: z.string().max(320).default(""),
     fromName: z.string().max(120).default(""),
     rejectUnauthorized: z.boolean().default(true),
+    allowPlaintext: z.boolean().default(false),
   })
   .strict();
 
@@ -80,6 +81,7 @@ function smtpAuditView(s: SmtpSettings): Record<string, unknown> {
     username: s.username,
     fromAddress: s.fromAddress,
     rejectUnauthorized: s.rejectUnauthorized,
+    allowPlaintext: s.allowPlaintext,
     hasPassword: Boolean(s.passwordEnc),
   };
 }
@@ -263,6 +265,7 @@ export async function settingsRoutes(app: FastifyInstance): Promise<void> {
       fromAddress: body.fromAddress.trim(),
       fromName: body.fromName.trim(),
       rejectUnauthorized: body.rejectUnauthorized,
+      allowPlaintext: body.allowPlaintext,
     });
 
     // Turning it on with something missing would mean every later send

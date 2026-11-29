@@ -56,7 +56,7 @@ maybe("daily digest", () => {
       payload: {
         provider: "custom", enabled: true, host: "127.0.0.1", port, secure: false,
         username: "", fromAddress: "grc@example.test", fromName: "Offset",
-        rejectUnauthorized: false,
+        rejectUnauthorized: false, allowPlaintext: true,
       },
     });
 

@@ -274,7 +274,7 @@ maybe("reminders", () => {
       payload: {
         provider: "custom", enabled: true, host: "127.0.0.1", port, secure: false,
         username: "", fromAddress: "irtiqa@example.test", fromName: "Offset",
-        rejectUnauthorized: false,
+        rejectUnauthorized: false, allowPlaintext: true,
       },
     });
 

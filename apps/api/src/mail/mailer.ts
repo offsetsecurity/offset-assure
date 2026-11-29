@@ -63,6 +63,16 @@ export interface SmtpSettings {
    * deliberate act with its consequence written next to it.
    */
   rejectUnauthorized: boolean;
+  /**
+   * Whether to send at all when the server offers no encryption.
+   *
+   * Default false: on port 587 the connection starts in plain text and is
+   * upgraded only if the server offers it, so someone in between could hide
+   * the offer and read the mail password and every email, one-time passwords
+   * included (security scan F10). An old internal relay with no encryption
+   * needs this ticked, deliberately.
+   */
+  allowPlaintext: boolean;
 }
 
 /** What the browser is allowed to see: everything except the password. */
@@ -79,6 +89,7 @@ export const SMTP_DEFAULTS: SmtpSettings = {
   fromAddress: "",
   fromName: product.name,
   rejectUnauthorized: true,
+  allowPlaintext: false,
 };
 
 /** Reads the stored settings, falling back to defaults for anything missing. */
@@ -115,6 +126,7 @@ export function applyProvider(settings: SmtpSettings): SmtpSettings {
     // A hosted provider always presents a public certificate. There is no
     // reason to let this be turned off, and every reason not to.
     rejectUnauthorized: true,
+    allowPlaintext: false,
   };
 }
 
@@ -165,6 +177,8 @@ function buildTransport(s: SmtpSettings): Transporter {
     host: s.host.trim(),
     port: s.port,
     secure: s.secure,
+    // Insist on the upgrade to encryption, unless deliberately allowed.
+    requireTLS: !s.secure && !s.allowPlaintext,
     // Anonymous relays are normal on an internal network, so auth is only sent
     // when there is something to send.
     auth: s.username.trim() && password ? { user: s.username.trim(), pass: password } : undefined,
