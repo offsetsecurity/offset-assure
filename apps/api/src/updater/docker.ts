@@ -1,8 +1,9 @@
-import { chown, copyFile, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { chown, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { hostname } from "node:os";
 import { join } from "node:path";
 import { parseRequest, readSmallJson, REQUEST_FILE } from "../update/files.js";
 import type { DockerArtifact } from "../update/release.js";
+import { copyRegularFile } from "./safe-copy.js";
 import {
   errorText, getLocalJson, lastStatus, Logger, resolveTarget, run, settingsFromEnv, sleep, Status,
   waitForVersion, writePresence,
@@ -133,7 +134,9 @@ async function pull(ref: string): Promise<void> {
 
 async function restoreDatabase(backup: string): Promise<void> {
   const target = join(DATA, "offset.db");
-  await copyFile(join(BACKUPS, backup), `${target}.restoring`);
+  // Both folders belong to the application, and this runs as root: never
+  // follow a link the application may have put there.
+  await copyRegularFile(join(BACKUPS, backup), `${target}.restoring`);
   // The write-ahead log belongs to the database being replaced. Leaving it
   // would replay the failed version's writes over the restored file.
   await rm(`${target}-wal`, { force: true });
