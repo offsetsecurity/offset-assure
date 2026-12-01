@@ -264,6 +264,11 @@ chmod 644 "$data_dir/update-status/updater.json"
 setting() { sed -n "s/^$1=//p" "$env_file" | tail -1 | tr -d '\r'; }
 port="$(setting PORT)"; port="${port:-8080}"
 host="$(setting HOST)"
+# The settings file belongs to the application's account, and this script runs
+# as root: anything read from it is checked before use, never trusted as code.
+case "$port" in ""|*[!0-9]*) die "PORT in $env_file is not a number: $port" ;; esac
+[ "${#port}" -le 5 ] || die "PORT in $env_file is not a port number: $port"
+case "$host" in *[!A-Za-z0-9.:\[\]-]*) die "HOST in $env_file is not a host name or address: $host" ;; esac
 scheme=http
 [ -n "$(setting TLS_CERT_FILE)" ] && scheme=https
 # A certificate uploaded on the Settings screen sits beside the database.
@@ -391,9 +396,10 @@ probe="$scheme://$probe_host:$port/api/v1/health/ready"
 started=no
 for _ in $(seq 1 30); do
   sleep 1
-  if NODE_TLS_REJECT_UNAUTHORIZED=0 "$node_bin" -e "
-       fetch('$probe').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))
-     " >/dev/null 2>&1; then
+  # The address goes in as an argument, never pasted into the program.
+  if NODE_TLS_REJECT_UNAUTHORIZED=0 "$node_bin" -e '
+       fetch(process.argv[1]).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))
+     ' "$probe" >/dev/null 2>&1; then
     started=yes; break
   fi
 done
