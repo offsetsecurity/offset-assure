@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { randomBytes, randomUUID } from "node:crypto";
 import { query, withTransaction } from "../db/pool.js";
@@ -17,7 +17,7 @@ import {
 } from "../auth/temporary.js";
 import { ownPasswordChanged, temporaryPassword } from "../mail/notify.js";
 import {
-  ADDRESS_MAX_FAILED, ADDRESS_WINDOW_MINUTES, addressBlocked, noteAddressFailure,
+  ADDRESS_MAX_FAILED, ADDRESS_WINDOW_MINUTES, addressBlocked, noteAddressFailure, reserveAddressAttempt,
 } from "../auth/address-limit.js";
 import { clearTrustedFailures, knownDevice, noteTrustedFailure, rememberDevice, trustedBlocked } from "../auth/device.js";
 
@@ -80,6 +80,25 @@ function oneAtATime(key: string, work: () => Promise<void>): Promise<void> {
   void next.finally(() => {
     if (resetQueue.get(key) === next) resetQueue.delete(key);
   });
+  return next;
+}
+
+/**
+ * Sign-ins to one account, one after another. The failure count is read
+ * before the slow password check and written after it; several wrong
+ * guesses sent together all read the same count, so the lockout counted
+ * them as one (security scan F7, Nov 2026). In a queue, each reads the
+ * count the one before it wrote.
+ */
+const signInQueue = new Map<string, Promise<unknown>>();
+
+function oneSignInAtATime<T>(key: string, work: () => Promise<T>): Promise<T> {
+  const previous = signInQueue.get(key) ?? Promise.resolve();
+  const next = previous.then(work, work);
+  signInQueue.set(key, next);
+  void next.finally(() => {
+    if (signInQueue.get(key) === next) signInQueue.delete(key);
+  }).catch(() => {});
   return next;
 }
 
@@ -215,7 +234,20 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         `Too many failed sign-ins from this address. Try again in ${ADDRESS_WINDOW_MINUTES} minutes.`,
       );
     }
+    const release = reserveAddressAttempt(address);
+    try {
+      return await oneSignInAtATime(`login:${body.username.toLowerCase()}`, () => signIn(request, reply, body, address));
+    } finally {
+      release();
+    }
+  });
 
+  async function signIn(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    body: z.infer<typeof loginBody>,
+    address: string,
+  ): Promise<{ user: SessionUser }> {
     const { rows } = await query<UserRow>(
       `select id, username, name, email, role, password_hash, disabled, failed_logins, locked_until
          from users where username = $1`,
@@ -287,14 +319,15 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
 
     if (!ok && locked) return reject("account locked");
     if (!ok) {
-      const failed = row.failed_logins + 1;
+      // Counted in the database itself, not from the value read earlier.
+      const counted = await query<{ failed_logins: number }>(
+        "update users set failed_logins = failed_logins + 1 where id = $1 returning failed_logins",
+        [row.id],
+      );
+      const failed = counted.rows[0]?.failed_logins ?? row.failed_logins + 1;
       const lockUntil =
         failed >= MAX_FAILED ? new Date(Date.now() + LOCK_MINUTES * 60_000).toISOString() : null;
-      await query("update users set failed_logins = $2, locked_until = $3 where id = $1", [
-        row.id,
-        failed,
-        lockUntil,
-      ]);
+      if (lockUntil) await query("update users set locked_until = $2 where id = $1", [row.id, lockUntil]);
       if (lockUntil) noteSignIn("LOCKED", row.username, address, `${failed} wrong passwords; locked for ${LOCK_MINUTES} minutes`);
       return reject("bad password");
     }
@@ -338,7 +371,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     });
 
     return { user };
-  });
+  }
 
   /**
    * "Forgot password?" on the sign-in page. Administrators only.
