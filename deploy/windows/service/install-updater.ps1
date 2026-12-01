@@ -75,6 +75,18 @@ $system = "*S-1-5-18"
 $admins = "*S-1-5-32-544"
 $users = "*S-1-5-32-545"
 
+# Take them over first. A folder an ordinary user made before this ran would
+# otherwise stay theirs, with any entries they added: and SYSTEM runs what is
+# put in work. The same for "Offset Security" itself, whose owner could rename
+# the updater folder away and put another in its place. Administrators become
+# the owner and every added entry is dropped; the right ones go on below.
+& icacls $security /setowner $admins /C /Q | Out-Null
+& icacls $security /reset /C /Q | Out-Null
+& icacls $root /setowner $admins /T /C /Q | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Could not take ownership of $root" }
+& icacls $root /reset /T /C /Q | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Could not reset the permissions on $root" }
+
 & icacls $root /inheritance:r /grant:r "${system}:(OI)(CI)F" "${admins}:(OI)(CI)F" /Q | Out-Null
 & icacls $status /inheritance:r /grant:r "${system}:(OI)(CI)F" "${admins}:(OI)(CI)F" "${users}:(OI)(CI)RX" /Q | Out-Null
 & icacls $work /inheritance:r /grant:r "${system}:(OI)(CI)F" "${admins}:(OI)(CI)F" /Q | Out-Null
