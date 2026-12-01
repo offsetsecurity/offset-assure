@@ -182,7 +182,7 @@ settings, which on Linux the application can write.
 | Track | Updater | Request folder | Status folder | Trust settings |
 |---|---|---|---|---|
 | Docker | `updater` container, Docker socket | volume, read-only to it | volume, read-only to the app | its own environment |
-| Linux | `offset-<p>-updater.service`, root, oneshot | `/var/lib/offset-<p>/updates/request` | `/var/lib/offset-<p>/update-status` (root:app 0750) | `/etc/offset-<p>/updater.json` |
+| Linux | `offset-<p>-updater.service`, root, oneshot | `/var/lib/offset-<p>/updates/request` | `/var/lib/offset-<p>-updater/status` (root:app 0750, parent root-only) | `/etc/offset-<p>/updater.json` |
 | Windows | `<Product> Updater` task, SYSTEM, every minute | `ProgramData\…\<Product>\updates\request` | `ProgramData\…\<Product> updater\status` (users read) | `updater.json` beside `node.exe` |
 
 One update, start to finish:
