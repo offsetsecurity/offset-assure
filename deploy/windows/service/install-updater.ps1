@@ -65,6 +65,17 @@ foreach ($required in @($node, $script)) {
   if (-not (Test-Path $required)) { throw "Not found: $required" }
 }
 
+# -- the program folder -------------------------------------------------------
+# SYSTEM will run node.exe and the scripts in here every minute. Under Program
+# Files that is safe as it is, but an administrator may have chosen a folder
+# whose parent lets ordinary users write, and the folder would inherit that.
+# So its permissions are set here, whatever it inherited: only SYSTEM and
+# Administrators may change it, everybody may read and run it.
+& icacls $InstallDir /setowner "*S-1-5-32-544" /T /C /Q | Out-Null
+& icacls $InstallDir /reset /T /C /Q | Out-Null
+& icacls $InstallDir /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX" /C /Q | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Could not set permissions on $InstallDir" }
+
 # -- folders ------------------------------------------------------------------
 foreach ($dir in @($root, $status, $work, (Join-Path $dataDir "updates\request"))) {
   if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
