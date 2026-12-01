@@ -106,7 +106,7 @@ maybe("outgoing email", () => {
     username: "",
     fromAddress: "grc@example.test",
     fromName: "Offset",
-    rejectUnauthorized: false,
+    rejectUnauthorized: false, allowPlaintext: true,
   });
 
   it("starts with email off and nothing configured", async () => {
@@ -186,6 +186,21 @@ maybe("outgoing email", () => {
     expect(message.body).toContain("test");
   });
 
+  it("F10: will not send to a server that offers no encryption, unless told it may", async () => {
+    await put({ ...working(), allowPlaintext: false });
+    const before = inbox.length;
+    const res = await app.inject({
+      method: "POST", url: "/api/v1/settings/smtp/test", headers: auth(),
+      payload: { to: "someone@example.test" },
+    });
+    expect(res.json().ok).toBe(false);
+    expect(inbox.length).toBe(before);
+
+    // A form that does not mention it gets the safe answer.
+    const { allowPlaintext: _omit, ...rest } = working();
+    expect((await put(rest)).json().smtp.allowPlaintext).toBe(false);
+  });
+
   it("explains a mail server that is not there, rather than hanging", async () => {
     // Port 1 is reserved and nothing listens on it.
     await put({ ...working(), enabled: false, port: 1 });
@@ -219,7 +234,7 @@ maybe("outgoing email", () => {
       password: "re_test_key",
       fromAddress: "grc@example.test",
       fromName: "Offset",
-      rejectUnauthorized: false,
+      rejectUnauthorized: false, allowPlaintext: true,
     });
     expect(res.statusCode).toBe(200);
     expect(res.json().smtp).toMatchObject({
@@ -263,7 +278,7 @@ maybe("outgoing email", () => {
     const toCustom = await put({
       provider: "custom", enabled: false, host: "127.0.0.1", port, secure: false,
       username: "", fromAddress: "grc@example.test", fromName: "Offset",
-      rejectUnauthorized: false,
+      rejectUnauthorized: false, allowPlaintext: true,
     });
     expect(toCustom.statusCode).toBe(200);
     expect(toCustom.json().smtp.hasPassword).toBe(false);

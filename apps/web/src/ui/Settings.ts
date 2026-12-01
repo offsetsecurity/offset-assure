@@ -38,6 +38,7 @@ const EMPTY: Draft = {
   fromAddress: "",
   fromName: "",
   rejectUnauthorized: true,
+  allowPlaintext: false,
 };
 
 type Note = { kind: "ok" | "err"; text: string } | null;
@@ -361,6 +362,19 @@ export function Settings({ me, features }: {
                   <em class="hint">
                     Turn this off only for an internal server with its own certificate. With it
                     off, the connection is encrypted but not protected against interception.
+                  </em>
+                </span>
+              </label>
+              <label class="fld wide check">
+                <input type="checkbox" checked=${draft.allowPlaintext}
+                       onChange=${(e: Event) =>
+                         patch({ allowPlaintext: (e.target as HTMLInputElement).checked })} />
+                <span>
+                  Allow sending without encryption
+                  <em class="hint">
+                    Only for an old internal mail server that cannot encrypt. With it on, the
+                    mail password and every email, one-time passwords included, can be read on
+                    the way.
                   </em>
                 </span>
               </label>`

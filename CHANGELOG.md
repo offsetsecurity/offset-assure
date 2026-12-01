@@ -17,6 +17,12 @@ Every release is numbered x.y.z, for example 1.4.2:
 
 ## [Unreleased]
 
+### Changed
+
+- Email is only sent over an encrypted connection. If your own mail server
+  cannot encrypt, email stops until an administrator ticks **Allow sending
+  without encryption** in Settings, Email. Hosted providers are not affected.
+
 ## [0.3.0] - 2026-11-25
 
 New features and a new look. Nothing you rely on is

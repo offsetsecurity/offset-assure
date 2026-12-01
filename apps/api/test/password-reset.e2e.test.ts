@@ -126,7 +126,7 @@ maybe("password reset", { timeout: 60_000 }, () => {
       method: "PUT", url: "/api/v1/settings/smtp", headers: headers(adminSession),
       payload: {
         provider: "custom", enabled: true, host: "127.0.0.1", port, secure: false,
-        username: "", fromAddress: "irtiqa@example.test", fromName: "Offset", rejectUnauthorized: false,
+        username: "", fromAddress: "irtiqa@example.test", fromName: "Offset", rejectUnauthorized: false, allowPlaintext: true,
       },
     });
     await app.inject({
@@ -290,7 +290,7 @@ maybe("password reset", { timeout: 60_000 }, () => {
       method: "PUT", url: "/api/v1/settings/smtp", headers: headers(adminSession),
       payload: {
         provider: "custom", enabled: true, host: "127.0.0.1", port: 1, secure: false,
-        username: "", fromAddress: "irtiqa@example.test", fromName: "Offset", rejectUnauthorized: false,
+        username: "", fromAddress: "irtiqa@example.test", fromName: "Offset", rejectUnauthorized: false, allowPlaintext: true,
       },
     });
     await forgot("admin");

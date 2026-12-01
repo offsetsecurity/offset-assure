@@ -68,7 +68,7 @@ maybe("invitations", () => {
       method: "PUT", url: "/api/v1/settings/smtp", headers: headers(adminSession),
       payload: {
         provider: "custom", enabled, host: "127.0.0.1", port, secure: false,
-        username: "", fromAddress: "offset@example.test", fromName: "Offset", rejectUnauthorized: false,
+        username: "", fromAddress: "offset@example.test", fromName: "Offset", rejectUnauthorized: false, allowPlaintext: true,
       },
     });
   const invite = (username: string, extra: Record<string, unknown> = {}) =>
