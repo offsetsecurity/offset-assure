@@ -804,8 +804,6 @@ export interface SmtpSettings {
   fromAddress: string;
   fromName: string;
   rejectUnauthorized: boolean;
-  /** Send even when the mail server offers no encryption. Off by default. */
-  allowPlaintext: boolean;
   /** Read-only: whether one is stored, never what it is. */
   hasPassword: boolean;
 }

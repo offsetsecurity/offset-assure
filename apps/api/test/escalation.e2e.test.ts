@@ -105,7 +105,7 @@ maybe("escalation", () => {
     }
     await put("/api/v1/settings/smtp", {
       provider: "custom", enabled: true, host: "127.0.0.1", port, secure: false,
-      username: "", fromAddress: "noreply@example.test", fromName: "Offset", rejectUnauthorized: false, allowPlaintext: true,
+      username: "", fromAddress: "noreply@example.test", fromName: "Offset", rejectUnauthorized: false,
     });
   }, 60_000);
 

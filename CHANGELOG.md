@@ -19,9 +19,9 @@ Every release is numbered x.y.z, for example 1.4.2:
 
 ### Changed
 
-- Email is only sent over an encrypted connection. If your own mail server
-  cannot encrypt, email stops until an administrator ticks **Allow sending
-  without encryption** in Settings, Email. Hosted providers are not affected.
+- Email is only sent over an encrypted connection, always. There is no
+  setting to turn this off. If your own mail server cannot encrypt, email stops
+  until the server is changed to offer encryption (STARTTLS, or port 465).
 
 ## [0.3.0] - 2026-11-25
 
