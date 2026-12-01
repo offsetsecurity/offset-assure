@@ -5,6 +5,7 @@ import { migrate } from "../src/db/migrate.js";
 import { pool, query } from "../src/db/pool.js";
 import { resetAddressLimits } from "../src/auth/address-limit.js";
 import { resetTrustedFailures } from "../src/auth/device.js";
+import { randomUUID } from "node:crypto";
 
 /**
  * F3 (independent review, 14 Nov 2026): a wrong password for a disabled or a
@@ -18,6 +19,7 @@ vi.mock("../src/auth/password.js", async (original) => {
 });
 const { verifyPassword } = await import("../src/auth/password.js");
 const checks = verifyPassword as unknown as ReturnType<typeof vi.fn>;
+const { hashPassword } = await import("../src/auth/password.js");
 
 const DB = process.env["E2E_DATABASE_URL"];
 const maybe = DB ? describe : describe.skip;
@@ -59,6 +61,14 @@ maybe("F3: sign-in costs one password check, whatever the account's state", () =
     await make("timing-active");
     await make("timing-disabled");
     await make("timing-locked");
+    await make("timing-invited");
+    // An unused invitation: a second password the sign-in also checks (scan F8).
+    const invited = await query<{ id: string }>("select id from users where username = 'timing-invited'");
+    await query(
+      `insert into password_resets (id, user_id, password_hash, expires_at, requested_ip, kind)
+       values ($1, $2, $3, $4, $5, $6)`,
+      [randomUUID(), invited.rows[0]!.id, await hashPassword("an-invitation-password"), new Date(Date.now() + 3_600_000).toISOString(), "127.0.0.1", "invite"],
+    );
     await query("update users set disabled = 1 where username = 'timing-disabled'");
     await query("update users set locked_until = $1 where username = 'timing-locked'", [new Date(Date.now() + 3_600_000).toISOString()]);
   }, 60_000);
@@ -84,6 +94,13 @@ maybe("F3: sign-in costs one password check, whatever the account's state", () =
   it("F3: a locked account costs a check too, and gets the same answer", async () => {
     const base = await countedLogin("timing-active");
     const r = await countedLogin("timing-locked");
+    expect(r.status).toBe(401);
+    expect(r.checks).toBe(base.checks);
+  });
+
+  it("F8: an account with an unused invitation costs the same as any other", async () => {
+    const base = await countedLogin("timing-active");
+    const r = await countedLogin("timing-invited");
     expect(r.status).toBe(401);
     expect(r.checks).toBe(base.checks);
   });

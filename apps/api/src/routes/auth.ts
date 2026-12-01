@@ -1,9 +1,9 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { query, withTransaction } from "../db/pool.js";
 import { nowIso } from "../lib/time.js";
-import { hashPassword, needsRehash, validatePasswordStrength, verifyPassword } from "../auth/password.js";
+import { hashPassword, needsRehash, standInHash, validatePasswordStrength, verifyPassword } from "../auth/password.js";
 import {
   afterPasswordChange, createSession, destroySession, verifyCsrf, type SessionUser, type UserRole,
 } from "../auth/session.js";
@@ -23,14 +23,6 @@ import { clearTrustedFailures, knownDevice, noteTrustedFailure, rememberDevice, 
 
 const MAX_FAILED = 5;
 const LOCK_MINUTES = 15;
-
-/**
- * A hash of a password nobody knows, made once with the same settings as real
- * ones, so checking against it costs what checking a real account costs.
- */
-let standIn: Promise<string> | undefined;
-const standInHash = (): Promise<string> =>
-  (standIn ??= hashPassword(randomBytes(24).toString("base64url")));
 
 const loginBody = z.object({
   username: z.string().min(1).max(100),
@@ -282,11 +274,15 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     // and in tens of milliseconds for a real one, which told anybody timing
     // the replies which usernames exist.
     if (!row || !row.password_hash) {
+      // Two, as a wrong password for a real account costs two: its own and
+      // the temporary-password check (scan F8).
+      await verifyPassword(await standInHash(), body.password);
       await verifyPassword(await standInHash(), body.password);
       return reject("no such user");
     }
     if (row.disabled) {
-      // Pays for a hash too, so a disabled account is not told apart by timing (F3).
+      // Pays for two hashes too, so a disabled account is not told apart by timing (F3, F8).
+      await verifyPassword(await standInHash(), body.password);
       await verifyPassword(await standInHash(), body.password);
       return reject("account disabled");
     }

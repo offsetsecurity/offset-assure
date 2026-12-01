@@ -1,4 +1,5 @@
 import argon2 from "argon2";
+import { randomBytes } from "node:crypto";
 
 /**
  * Argon2id with OWASP-recommended parameters (2024): 19 MiB memory, 2 passes.
@@ -36,3 +37,11 @@ export function validatePasswordStrength(plain: string): string | null {
   if (/^\s|\s$/.test(plain)) return "Password must not start or end with a space.";
   return null;
 }
+
+/**
+ * A hash of a password nobody knows, made once with the same settings as real
+ * ones, so checking against it costs what checking a real account costs.
+ */
+let standIn: Promise<string> | undefined;
+export const standInHash = (): Promise<string> =>
+  (standIn ??= hashPassword(randomBytes(24).toString("base64url")));
