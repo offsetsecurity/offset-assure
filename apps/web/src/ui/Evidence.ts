@@ -11,12 +11,13 @@ import { plural, localDay } from "./format.js";
 import { SummaryBand, type Slice } from "./pageParts.js";
 
 /** The 30-60-90 ladder the API computes. Order matters: worst first. */
-const FRESHNESS: { key: Freshness; label: string; colour: string; note: string }[] = [
-  { key: "stale", label: "Stale", colour: "#D2333D", note: "older than 90 days" },
-  { key: "due", label: "Due", colour: "#D75A12", note: "60–90 days" },
-  { key: "ageing", label: "Ageing", colour: "#C47A06", note: "30–60 days" },
-  { key: "fresh", label: "Fresh", colour: "#14915A", note: "within 30 days" },
-  { key: "unknown", label: "No date", colour: "#97A0B1", note: "never recorded" },
+// `text` is the word's colour on the pill: darker than the bar's, to reach 4.5:1 (WCAG 1.4.3).
+const FRESHNESS: { key: Freshness; label: string; colour: string; text: string; note: string }[] = [
+  { key: "stale", label: "Stale", colour: "#D2333D", text: "#B42830", note: "older than 90 days" },
+  { key: "due", label: "Due", colour: "#D75A12", text: "#B84C0E", note: "60–90 days" },
+  { key: "ageing", label: "Ageing", colour: "#C47A06", text: "#9A5B00", note: "30–60 days" },
+  { key: "fresh", label: "Fresh", colour: "#14915A", text: "#0E7A4B", note: "within 30 days" },
+  { key: "unknown", label: "No date", colour: "#97A0B1", text: "#5D687C", note: "never recorded" },
 ];
 
 const TYPES = ["Document", "Screenshot", "Export", "Report", "Approval", "Minutes", "Assessment", "Log"];
@@ -297,7 +298,7 @@ export function Evidence({ itemLabel, canEdit }: { itemLabel: string; canEdit: b
                 <td class="muted">${e.owner || "—"}</td>
                 <td class="muted">${e.collected_date ?? "—"}</td>
                 <td>
-                  <span class="pill" style=${`background:${f.colour}1a;color:${f.colour}`}>
+                  <span class="pill" style=${`background:${f.colour}1a;color:${f.text}`}>
                     ${f.label}${e.age_days == null ? "" : ` · ${e.age_days}d`}
                   </span>
                 </td>

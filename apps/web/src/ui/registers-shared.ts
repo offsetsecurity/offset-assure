@@ -47,10 +47,13 @@ export const TONE: Record<string, string> = {
   Missed: "#D2333D", Cancelled: "#566176",
 };
 
+/** The word's colour for each tint: the bright green, amber and orange are too light for text (WCAG 1.4.3). */
+const TEXT_TONE: Record<string, string> = { "#14915A": "#0E7A4B", "#C47A06": "#9A5B00", "#D75A12": "#B84C0E", "#0891b2": "#0E6F86" };
+
 export const badge = (value: unknown): VNode => {
   const text = String(value ?? "—");
   const colour = TONE[text] ?? "#566176";
-  return html`<span class="pill" style=${`background:${colour}1a;color:${colour}`}>${text}</span>`;
+  return html`<span class="pill" style=${`background:${colour}1a;color:${TEXT_TONE[colour] ?? colour}`}>${text}</span>`;
 };
 
 export const plain = (value: unknown): string => {

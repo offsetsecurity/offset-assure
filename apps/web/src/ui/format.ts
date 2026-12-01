@@ -92,6 +92,13 @@ export const RISK_BAND_COLOR: Record<string, string> = {
   acceptable: "#14915A",
 };
 
+/** The same bands as a chip behind a white number: dark enough for 4.5:1 (WCAG 1.4.3). */
+export const RISK_CHIP_COLOR: Record<string, string> = {
+  critical: "#D2333D",
+  elevated: "#9A5B00",
+  acceptable: "#0E7A4B",
+};
+
 /**
  * A date, YYYY-MM-DD, on this computer's own calendar: the date its date picker
  * shows. toISOString() would give UTC's date, which east of Greenwich is still
