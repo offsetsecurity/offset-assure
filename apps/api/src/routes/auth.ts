@@ -409,9 +409,32 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     }
 
     if (!request.user.mustChangePassword) {
-      if (!body.currentPassword || !(await verifyPassword(row.password_hash, body.currentPassword))) {
+      // Guesses of the current password are counted like sign-in guesses, one
+      // at a time, so a stolen session cannot be used to find the password
+      // out (security scan F16).
+      const userId = request.user.id;
+      const sessionUser = request.user;
+      await oneSignInAtATime(`password:${userId}`, async () => {
+        const state = await query<{ locked_until: string | null }>(
+          "select locked_until from users where id = $1", [userId]);
+        if (state.rows[0]?.locked_until && state.rows[0].locked_until > nowIso()) {
+          throw new HttpError(429, `Too many wrong passwords. Try again in ${LOCK_MINUTES} minutes.`);
+        }
+        if (body.currentPassword && (await verifyPassword(row.password_hash!, body.currentPassword))) return;
+
+        const counted = await query<{ failed_logins: number }>(
+          "update users set failed_logins = failed_logins + 1 where id = $1 returning failed_logins", [userId]);
+        const failed = counted.rows[0]?.failed_logins ?? 1;
+        if (failed >= MAX_FAILED) {
+          await query("update users set locked_until = $2 where id = $1",
+            [userId, new Date(Date.now() + LOCK_MINUTES * 60_000).toISOString()]);
+          // End every session, this one included: whoever was guessing is out.
+          await query("delete from sessions where user_id = $1", [userId]);
+          noteSignIn("LOCKED", sessionUser.username, request.ip, `${failed} wrong current passwords on the password page; locked for ${LOCK_MINUTES} minutes`);
+        }
+        await audit(request, { action: "Wrong current password", entity: "user", entityId: userId });
         throw badRequest("Your current password is not right.");
-      }
+      });
     }
 
     const complaint = validatePasswordStrength(body.newPassword);
