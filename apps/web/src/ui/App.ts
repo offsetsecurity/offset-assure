@@ -210,6 +210,7 @@ export function App(): VNode {
   const [, setWalkEnded] = useState(0);
   const [addedCount, setAddedCount] = useState(0);
   const [needsBootstrap, setNeedsBootstrap] = useState(false);
+  const [needsSetupCode, setNeedsSetupCode] = useState(false);
   const [meta, setMeta] = useState<{ pack: Pack; themes: Record<string, string> } | null>(null);
   const [route, setRoute] = useState<Route>(routeFromHash());
   const [ready, setReady] = useState(false);
@@ -347,7 +348,11 @@ export function App(): VNode {
         setUser(sessionUser);
         setMeta({ pack: packMeta, themes });
         if (!sessionUser) {
-          return auth.bootstrapNeeded().then((r) => live && setNeedsBootstrap(r.needsBootstrap));
+          return auth.bootstrapNeeded().then((r) => {
+            if (!live) return;
+            setNeedsBootstrap(r.needsBootstrap);
+            setNeedsSetupCode(Boolean(r.needsSetupCode));
+          });
         }
         return undefined;
       })
@@ -423,6 +428,7 @@ export function App(): VNode {
   if (!user) {
     return html`<${Login}
       needsBootstrap=${needsBootstrap}
+      needsSetupCode=${needsSetupCode}
       onSignedIn=${(u: SessionUser) => { setUser(u); setNeedsBootstrap(false); }}
     />`;
   }

@@ -2,7 +2,8 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { canRead } from "../auth/rbac.js";
 import { audit } from "../audit/audit.js";
-import { HttpError, notFound } from "../lib/errors.js";
+import { notFound } from "../lib/errors.js";
+import { oneAtATime } from "../lib/one-at-a-time.js";
 import { packMeta } from "../lib/pack.js";
 import { query } from "../db/pool.js";
 import { REPORTS, renderReport } from "../reports/definitions.js";
@@ -32,23 +33,7 @@ async function available(): Promise<typeof REPORTS> {
  * Each address may also ask only so often.
  */
 export const REPORT_RATE = { max: 20, timeWindow: "1 minute" } as const;
-const MAX_WAITING = 4;
-let renderChain: Promise<unknown> = Promise.resolve();
-let waiting = 0;
-
-async function oneRenderAtATime<T>(work: () => Promise<T>): Promise<T> {
-  if (waiting >= MAX_WAITING) {
-    throw new HttpError(503, "Reports are busy being made. Try again in a moment.");
-  }
-  waiting += 1;
-  const run = renderChain.then(work, work);
-  renderChain = run.catch(() => {});
-  try {
-    return await run;
-  } finally {
-    waiting -= 1;
-  }
-}
+const oneRenderAtATime = oneAtATime(4, "Reports are busy being made. Try again in a moment.");
 
 export async function reportRoutes(app: FastifyInstance): Promise<void> {
   app.get("/api/v1/reports", { preHandler: canRead }, async () => {

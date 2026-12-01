@@ -10,6 +10,7 @@ import {
 import { requireAuth, canRead } from "../auth/rbac.js";
 import { audit, auditAnonymous } from "../audit/audit.js";
 import { noteSignIn } from "../lib/signin-log.js";
+import { setupCodeMatches, setupCodeRequired } from "../auth/setup-code.js";
 import { badRequest, HttpError } from "../lib/errors.js";
 import {
   issuedInLastHour, issueTemporaryPassword, MAX_PER_HOUR, spendAll, TEMPORARY_MINUTES,
@@ -153,6 +154,8 @@ const bootstrapBody = z.object({
   name: z.string().min(1).max(200),
   email: z.string().email(),
   password: z.string(),
+  /** Only asked for when the install can be reached from the network. */
+  setupCode: z.string().max(40).optional(),
 });
 
 interface UserRow {
@@ -171,7 +174,8 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   /** Has an admin been created yet? Drives the first-run wizard in the SPA. */
   app.get("/api/v1/auth/bootstrap", async () => {
     const { rows } = await query<{ n: number }>("select count(*) as n from users");
-    return { needsBootstrap: (rows[0]?.n ?? 0) === 0 };
+    const needsBootstrap = (rows[0]?.n ?? 0) === 0;
+    return { needsBootstrap, needsSetupCode: needsBootstrap && setupCodeRequired() };
   });
 
   /** First-run only: create the initial admin. Refuses once any user exists. */
@@ -184,6 +188,11 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     }
 
     const body = bootstrapBody.parse(request.body);
+
+    if (setupCodeRequired() && !setupCodeMatches(body.setupCode)) {
+      await auditAnonymous(request.ip, "Setup refused", "wrong or missing setup code");
+      throw new HttpError(403, "Enter the setup code. It is printed in the server's log when it starts.");
+    }
 
     const strength = validatePasswordStrength(body.password);
     if (strength) throw badRequest(strength);

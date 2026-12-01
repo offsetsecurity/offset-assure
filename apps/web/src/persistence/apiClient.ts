@@ -314,8 +314,8 @@ export interface SessionUser {
 }
 
 export const auth = {
-  bootstrapNeeded: () => api.get<{ needsBootstrap: boolean }>("/api/v1/auth/bootstrap"),
-  bootstrap: (b: { username: string; name: string; email: string; password: string }) =>
+  bootstrapNeeded: () => api.get<{ needsBootstrap: boolean; needsSetupCode: boolean }>("/api/v1/auth/bootstrap"),
+  bootstrap: (b: { username: string; name: string; email: string; password: string; setupCode?: string }) =>
     api.post<{ user: SessionUser }>("/api/v1/auth/bootstrap", b),
   login: (username: string, password: string) =>
     api.post<{ user: SessionUser }>("/api/v1/auth/login", { username, password }),

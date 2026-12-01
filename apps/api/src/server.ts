@@ -3,7 +3,8 @@ import { config, isLoopbackHost, product } from "./config.js";
 import { captureCrashes, logStartupContext, recordCrash } from "./lib/logging.js";
 import { copyBeforeUpgrade, migrate } from "./db/migrate.js";
 import { APP_VERSION } from "./version.js";
-import { pool } from "./db/pool.js";
+import { pool, query } from "./db/pool.js";
+import { setupCode, setupCodeRequired } from "./auth/setup-code.js";
 import { seedIfEmpty } from "./db/seed.js";
 import { backupDir, recoverMissingFiles } from "./backup/service.js";
 import { CertificateError, loadTls } from "./tls/certificate.js";
@@ -106,6 +107,13 @@ async function main(): Promise<void> {
     { host: config.HOST, port: config.PORT, tls: Boolean(https), certificate: tls?.source ?? "none", reachable: reach },
     `${product.name} on ${scheme}://${config.HOST}:${config.PORT} (${reach})`,
   );
+  // Nobody can create the first administrator without this on a network install.
+  if (setupCodeRequired()) {
+    const { rows } = await query<{ n: number }>("select count(*) as n from users");
+    if ((rows[0]?.n ?? 0) === 0) {
+      app.log.warn(`SETUP CODE for the first administrator: ${setupCode()}  (type it on the setup page)`);
+    }
+  }
   if (exposed && !https) {
     app.log.warn(
       "Answering the network without TLS of its own. Only safe if something " +
