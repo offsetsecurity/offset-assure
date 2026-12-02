@@ -129,8 +129,10 @@ export function PasswordMeter({ value, min = 12 }: { value: string; min?: number
  * An installation with no users at all shows the bootstrap form instead. The
  * server decides which — the browser only asks.
  */
-export function Login({ needsBootstrap, onSignedIn }: {
+export function Login({ needsBootstrap, needsSetupCode = false, onSignedIn }: {
   needsBootstrap: boolean;
+  /** A network install asks for the code printed in the server's log. */
+  needsSetupCode?: boolean;
   onSignedIn: (user: SessionUser) => void;
 }): VNode {
   const [busy, setBusy] = useState(false);
@@ -200,6 +202,7 @@ export function Login({ needsBootstrap, onSignedIn }: {
             name: value("name"),
             email: value("email"),
             password: value("password"),
+            ...(needsSetupCode ? { setupCode: value("setupCode") } : {}),
           })
         : await auth.login(value("username"), value("password"));
       onSignedIn(user);
@@ -231,7 +234,12 @@ export function Login({ needsBootstrap, onSignedIn }: {
               </div>
               <label class="fld"><span>Email</span>
                 <input name="email" type="email" autocomplete="email" required />
-              </label>`
+              </label>
+              ${needsSetupCode
+                ? html`<label class="fld"><span>Setup code</span>
+                    <input name="setupCode" autocomplete="off" required placeholder="From the server's log" />
+                  </label>`
+                : null}`
           : html`<label class="fld">
               <span>Username</span>
               <input name="username" autocomplete="username" required autofocus />

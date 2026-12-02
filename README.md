@@ -38,7 +38,7 @@ Click **Deploy on Railway** above to get your own copy running online in a few m
 
 1. Click the button and sign in to Railway, for example with your GitHub account.
 2. Click **Deploy** and wait two or three minutes.
-3. Open the web address Railway shows and create the first administrator account.
+3. Open the deployment's **Logs** and copy the line that says `SETUP CODE`. Then open the web address Railway shows and create the first administrator account; the page asks for that code.
 
 Railway is an outside hosting service with its own charges; Offset Assure itself is free. On Railway's free plan the copy sleeps when no one is using it, and stops if the monthly free credit runs out. For real use, install it on your own server from the downloads below.
 
