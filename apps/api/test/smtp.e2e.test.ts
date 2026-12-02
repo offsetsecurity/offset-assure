@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { SMTPServer } from "smtp-server";
 import type { AddressInfo } from "node:net";
+import { smtpTlsOptions } from "./support/smtp-tls.js";
 import { buildApp } from "../src/app.js";
 import { migrate } from "../src/db/migrate.js";
 import { pool, query } from "../src/db/pool.js";
@@ -55,9 +56,8 @@ maybe("outgoing email", () => {
   beforeAll(async () => {
     server = new SMTPServer({
       authOptional: true,
-      // A self-signed certificate is not worth generating here; the TLS path is
-      // nodemailer's, not ours.
-      disabledCommands: ["STARTTLS"],
+      // Mail is always encrypted, so the test server offers STARTTLS.
+      ...smtpTlsOptions(),
       onData(stream, _session, callback) {
         let body = "";
         stream.on("data", (chunk: Buffer) => (body += String(chunk)));
@@ -106,7 +106,7 @@ maybe("outgoing email", () => {
     username: "",
     fromAddress: "grc@example.test",
     fromName: "Offset",
-    rejectUnauthorized: false, allowPlaintext: true,
+    rejectUnauthorized: false,
   });
 
   it("starts with email off and nothing configured", async () => {
@@ -186,19 +186,26 @@ maybe("outgoing email", () => {
     expect(message.body).toContain("test");
   });
 
-  it("F10: will not send to a server that offers no encryption, unless told it may", async () => {
-    await put({ ...working(), allowPlaintext: false });
-    const before = inbox.length;
-    const res = await app.inject({
-      method: "POST", url: "/api/v1/settings/smtp/test", headers: auth(),
-      payload: { to: "someone@example.test" },
-    });
-    expect(res.json().ok).toBe(false);
-    expect(inbox.length).toBe(before);
+  it("F10: will not send to a server that offers no encryption, and there is no way to allow it", async () => {
+    const plain = new SMTPServer({ authOptional: true, disabledCommands: ["STARTTLS"], onData(_s, _sess, cb) { got++; cb(); } });
+    let got = 0;
+    await new Promise<void>((resolve) => plain.listen(0, "127.0.0.1", resolve));
+    try {
+      const plainPort = (plain.server.address() as AddressInfo).port;
+      await put({ ...working(), port: plainPort });
+      const res = await app.inject({
+        method: "POST", url: "/api/v1/settings/smtp/test", headers: auth(),
+        payload: { to: "someone@example.test" },
+      });
+      expect(res.json().ok).toBe(false);
+      expect(got).toBe(0);
 
-    // A form that does not mention it gets the safe answer.
-    const { allowPlaintext: _omit, ...rest } = working();
-    expect((await put(rest)).json().smtp.allowPlaintext).toBe(false);
+      // The old switch is gone: a form that still sends it is refused.
+      expect((await put({ ...working(), port: plainPort, allowPlaintext: true })).statusCode).toBe(400);
+      expect((await get()).json().smtp).not.toHaveProperty("allowPlaintext");
+    } finally {
+      await new Promise<void>((resolve) => plain.close(() => resolve()));
+    }
   });
 
   it("explains a mail server that is not there, rather than hanging", async () => {
@@ -234,7 +241,7 @@ maybe("outgoing email", () => {
       password: "re_test_key",
       fromAddress: "grc@example.test",
       fromName: "Offset",
-      rejectUnauthorized: false, allowPlaintext: true,
+      rejectUnauthorized: false,
     });
     expect(res.statusCode).toBe(200);
     expect(res.json().smtp).toMatchObject({
@@ -278,7 +285,7 @@ maybe("outgoing email", () => {
     const toCustom = await put({
       provider: "custom", enabled: false, host: "127.0.0.1", port, secure: false,
       username: "", fromAddress: "grc@example.test", fromName: "Offset",
-      rejectUnauthorized: false, allowPlaintext: true,
+      rejectUnauthorized: false,
     });
     expect(toCustom.statusCode).toBe(200);
     expect(toCustom.json().smtp.hasPassword).toBe(false);

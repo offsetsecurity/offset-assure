@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { SMTPServer } from "smtp-server";
 import type { AddressInfo } from "node:net";
 import { randomUUID } from "node:crypto";
+import { smtpTlsOptions } from "./support/smtp-tls.js";
 import { buildApp } from "../src/app.js";
 import { migrate } from "../src/db/migrate.js";
 import { pool, query } from "../src/db/pool.js";
@@ -56,14 +57,14 @@ maybe("daily digest", () => {
       payload: {
         provider: "custom", enabled: true, host: "127.0.0.1", port, secure: false,
         username: "", fromAddress: "grc@example.test", fromName: "Offset",
-        rejectUnauthorized: false, allowPlaintext: true,
+        rejectUnauthorized: false,
       },
     });
 
   beforeAll(async () => {
     server = new SMTPServer({
       authOptional: true,
-      disabledCommands: ["STARTTLS"],
+      ...smtpTlsOptions(),
       onData(stream, session, callback) {
         let body = "";
         stream.on("data", (chunk: Buffer) => (body += String(chunk)));
