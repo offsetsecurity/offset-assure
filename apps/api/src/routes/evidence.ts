@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { createReadStream } from "node:fs";
 import {
-  attachmentHeader, deleteStored, pathOfStored, storeFile, UploadTooLarge,
+  assertRoomToStore, attachmentHeader, deleteStored, pathOfStored, storeFile, UPLOAD_RATE, UploadTooLarge,
 } from "../lib/files.js";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -247,7 +247,7 @@ export async function evidenceRoutes(app: FastifyInstance): Promise<void> {
    * The name the browser sends is recorded as a label and never touches a path;
    * everything is stored under a key this server generated. See lib/files.ts.
    */
-  app.post("/api/v1/evidence/:id/file", { preHandler: canWrite }, async (request, reply) => {
+  app.post("/api/v1/evidence/:id/file", { preHandler: canWrite, config: { rateLimit: UPLOAD_RATE } }, async (request, reply) => {
     requireAuth(request);
     assertCanWrite(request.user.role);
     const { id } = idParam.parse(request.params);
@@ -258,6 +258,7 @@ export async function evidenceRoutes(app: FastifyInstance): Promise<void> {
     );
     if (!existing.rows[0]) throw notFound("Evidence not found.");
 
+    await assertRoomToStore();
     const part = await request.file();
     if (!part) throw badRequest("No file was attached.");
 
