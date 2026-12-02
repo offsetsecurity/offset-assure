@@ -67,7 +67,11 @@ export function safeFileName(raw: string): string {
     // most, because a filename carrying them could inject its own HTTP
     // headers on the way back out.
     // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, "")
+    // Characters that reorder the text around them: a name holding one can show
+    // "Q3-audit<U+202E>fdp.exe" as "Q3-auditexe.pdf" (security scan F18). They
+    // are never part of a real file name, so they are dropped, not refused.
+    .replace(/[‪-‮⁦-⁩]/g, "")
     .replace(/[\\/]/g, "_")
     .replace(/^\.+/, "")
     .trim()
