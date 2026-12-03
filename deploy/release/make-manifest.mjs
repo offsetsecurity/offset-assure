@@ -14,8 +14,10 @@
  * size are measured here from the files themselves, never taken from anything
  * a build step claimed, so the manifest describes exactly what is uploaded.
  *
- * `--images` is {"ascend": {"image": ..., "digest": ...}} as reported by the
- * registry push.
+ * Docker images are not listed. Docker installs are upgraded by hand, and 0.3.0
+ * and earlier refuse the whole manifest if a docker entry lacks the updater
+ * image that is no longer built, which would stop Windows and Linux installs
+ * seeing the release too.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -49,7 +51,6 @@ const artifact = (name) => {
   };
 };
 
-const images = args.images ? JSON.parse(readFileSync(args.images, "utf8")) : {};
 const present = readdirSync(args.files);
 const products = {};
 
@@ -68,7 +69,6 @@ for (const id of ids) {
   const windows = artifact(`${WINDOWS_NAME[id]}-${args.version}-setup.exe`);
   if (linux) entry.linux = linux;
   if (windows) entry.windows = windows;
-  if (images[id]) entry.docker = images[id];
   if (Object.keys(entry).length) products[id] = entry;
 }
 
