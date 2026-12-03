@@ -22,11 +22,10 @@ const maybe = DB ? describe : describe.skip;
 const DOCKER = {
   image: `ghcr.io/offsetsecurity/offset-${PRODUCT}`,
   digest: `sha256:${"a".repeat(64)}`,
-  updaterImage: `ghcr.io/offsetsecurity/offset-${PRODUCT}-updater`,
-  updaterDigest: `sha256:${"b".repeat(64)}`,
 };
+const LINUX = { url: "https://x.example/a.tgz", sha256: "c".repeat(64), size: 5 };
 
-const release = (version: string, products: Record<string, unknown> = { [PRODUCT]: { docker: DOCKER } }) => ({
+const release = (version: string, products: Record<string, unknown> = { [PRODUCT]: { linux: LINUX } }) => ({
   schema: 1, version, published: "2026-09-17T10:00:00Z", notes: `Notes for ${version}.`, products,
 });
 
@@ -56,7 +55,7 @@ maybe("updates", () => {
   };
 
   const presence = (seenAt = new Date().toISOString()) =>
-    writeFileSync(join(statusDir, "updater.json"), JSON.stringify({ kind: "docker", seenAt }));
+    writeFileSync(join(statusDir, "updater.json"), JSON.stringify({ kind: "linux", installedAt: seenAt }));
 
   beforeAll(async () => {
     channel = await startChannel();
@@ -65,7 +64,7 @@ maybe("updates", () => {
     // Read once, at import, so all of it has to be in place first.
     Object.assign(process.env, {
       OFFSET_VERSION: "0.1.0",
-      INSTALL_KIND: "docker",
+      INSTALL_KIND: "linux",
       UPDATE_URL: channel.url("/release.json"),
       UPDATE_TRUSTED_KEYS: keys.publicRaw,
       UPDATE_ALLOW_HTTP: "true",
@@ -126,7 +125,7 @@ maybe("updates", () => {
     const res = await app.inject({ url: "/api/v1/updates", headers: admin() });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({
-      current: "0.1.0", installKind: "docker", lastCheck: null, status: null, customKeys: true,
+      current: "0.1.0", installKind: "linux", lastCheck: null, status: null, customKeys: true,
       updater: { present: false },
     });
   });
@@ -154,14 +153,7 @@ maybe("updates", () => {
       method: "POST", url: "/api/v1/updates/apply", headers: admin(), payload: { version: "0.2.0" },
     });
     expect(res.statusCode).toBe(400);
-    expect(res.json().error).toMatch(/updater container is not running/);
-
-    // A Docker updater that stopped reporting counts as absent too.
-    presence(new Date(Date.now() - 10 * 60_000).toISOString());
-    const stale = await app.inject({
-      method: "POST", url: "/api/v1/updates/apply", headers: admin(), payload: { version: "0.2.0" },
-    });
-    expect(stale.statusCode).toBe(400);
+    expect(res.json().error).toMatch(/updater for this install is missing/);
     expect(existsSync(join(requestDir, "request.json"))).toBe(false);
   });
 
@@ -182,8 +174,8 @@ maybe("updates", () => {
     channel.publish(release("0.0.9"), keys);
     expect((await ask("0.0.9")).statusCode).toBe(400);
 
-    channel.publish(release("0.2.0", { [PRODUCT]: { linux: { url: "https://x.example/a.tgz", sha256: "c".repeat(64), size: 5 } } }), keys);
-    expect((await ask("0.2.0")).json().error).toMatch(/no docker package/);
+    channel.publish(release("0.2.0", { [PRODUCT]: { docker: DOCKER } }), keys);
+    expect((await ask("0.2.0")).json().error).toMatch(/no linux package/);
 
     expect(existsSync(join(requestDir, "request.json"))).toBe(false);
   });

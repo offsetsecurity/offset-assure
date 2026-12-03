@@ -21,8 +21,6 @@ import { makeKeys, sha256, signBody, startChannel, type Channel } from "./suppor
 const DOCKER = {
   image: "ghcr.io/offsetsecurity/offset-ascend",
   digest: `sha256:${"a".repeat(64)}`,
-  updaterImage: "ghcr.io/offsetsecurity/offset-ascend-updater",
-  updaterDigest: `sha256:${"b".repeat(64)}`,
 };
 
 const release = (over: Record<string, unknown> = {}) => ({

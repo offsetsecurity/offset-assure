@@ -39,7 +39,7 @@ graph LR
     W[Worker] --> D
     W -->|SMTP| M[Customer mail server]
     AD([Administrator]) -->|presses Update| A
-    A -->|request file| U[Updater<br/>root / SYSTEM / Docker socket]
+    A -->|request file| U[Updater<br/>root / SYSTEM]
     U -->|HTTPS, signed release| G[GitHub releases]
     U -->|installs| A
 ```
@@ -91,7 +91,7 @@ the security overview, the questionnaire or both.
 | G1 | **No multi-factor authentication** | A phished or reused password is enough to sign in | TOTP. The `users.totp_secret` column is already there |
 | G4 | **The audit trail is not tamper-evident** | Anyone who can write the database file can change history without trace | Chain each entry to the previous one with a hash, and check the chain in a report |
 | G5 | **Nothing is encrypted at rest by the product** | A copied disk or backup gives everything | Document disk encryption (done); optionally encrypt backups with a key the customer holds |
-| G6 | **The updater holds high rights** | root, SYSTEM, or the Docker socket, which is root on the host | Already optional and limited to verified releases. Keep it that way; never let it act on anything but a signed manifest |
+| G6 | **The updater holds high rights** | root or SYSTEM (Docker has no updater, so nothing holds the Docker socket) | Already optional and limited to verified releases. Keep it that way; never let it act on anything but a signed manifest |
 | G7 | **One signing key** | If it leaks, a malicious update would be accepted by every install whose administrator presses Update | The key lives only in the release workflow's secrets. Rotation is built in: ship a build trusting both keys, then switch |
 | G8 | **No single sign-on** | Accounts are managed separately from the customer's directory, so leavers must be disabled by hand | OIDC or SAML. The `users.auth_source` column is already there |
 | G9 | **Uploads are not scanned** | A user can upload malware that a colleague later downloads and opens | Leave to the customer's endpoint protection, or add an optional ClamAV hook |

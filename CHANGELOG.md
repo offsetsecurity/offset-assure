@@ -23,6 +23,16 @@ Every release is numbered x.y.z, for example 1.4.2:
   setting to turn this off. If your own mail server cannot encrypt, email stops
   until the server is changed to offer encryption (STARTTLS, or port 465).
 
+- **Removed: the Docker updater.** Docker installs no longer have an updater
+  container or an Update button. The container held the Docker socket, which is
+  the same as holding the machine. Upgrade a Docker install by hand: take a
+  backup in Settings → Backups, then in the folder with `compose.yaml` run
+  `docker compose pull` and `docker compose up -d`. If `.env` names a version,
+  change it first. Your data is kept. On an existing install, delete the
+  `COMPOSE_PROFILES=updates` and `OFFSET_UPDATER_IMAGE` lines from `.env`, then
+  run `docker compose up -d --remove-orphans` once to remove the old updater
+  container. Windows and Linux installs are unchanged.
+
 ## [0.3.0] - 2026-11-25
 
 New features and a new look. Nothing you rely on is

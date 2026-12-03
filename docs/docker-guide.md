@@ -250,13 +250,11 @@ like:
 
     Container offset-assure-app-1      Started
     Container offset-assure-worker-1   Started
-    Container offset-assure-updater-1  Started
 
 That is it. The product is running.
 
-**What those three are:** the first is the product itself. The second does
-the quiet jobs - reminder emails, nightly backups. The third installs
-updates later, when you ask it to.
+**What those two are:** the first is the product itself. The second does
+the quiet jobs - reminder emails, nightly backups.
 
 ---
 
@@ -286,7 +284,7 @@ create it instead of you.
 
 ---
 
-# Part 8. The five commands you will use
+# Part 8. The commands you will use
 
 All of these must be typed in your folder - `cd C:\Offset\Assure` first.
 
@@ -305,6 +303,17 @@ All of these must be typed in your folder - `cd C:\Offset\Assure` first.
 **See what it is doing** (press Ctrl+C to stop watching):
 
     docker compose logs -f app
+
+**Upgrade to a newer version.** Docker installs are upgraded by hand; there
+is no update button. First take a backup in the product (Settings -> Backups ->
+Back up now). Then:
+
+    docker compose pull
+    docker compose up -d
+
+If your `.env` names a version (for example `:0.3.0`), change it to the new
+one first. Your data is kept. To go back, put the old version in `.env` and run
+`docker compose up -d` again.
 
 **Danger.** This one deletes everything - your accounts, your evidence, all
 of it, with no undo:
@@ -356,14 +365,13 @@ remembering to change both lines.
 **"pull access denied" or "repository does not exist"**
 
 Your `.env` is naming an image that cannot be reached. Open it and check
-these two lines are exactly as shipped:
+this line is exactly as shipped:
 
     OFFSET_IMAGE=ghcr.io/offsetsecurity/offset-assure:latest
-    OFFSET_UPDATER_IMAGE=ghcr.io/offsetsecurity/offset-assure-updater:latest
 
 **The page will not load in the browser**
 
-Check it is running with `docker compose ps`. All three should say **Up**.
+Check it is running with `docker compose ps`. Both should say **Up**.
 If one says **Exited**, look at why:
 
     docker compose logs app

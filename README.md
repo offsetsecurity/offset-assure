@@ -52,13 +52,9 @@ Railway is an outside hosting service with its own charges; Offset Assure itself
 | Linux | `offset-assure-<version>-linux-x64.tar.gz`, then `sudo ./install.sh assure` |
 | Docker | `docker pull ghcr.io/offsetsecurity/offset-assure` |
 
-On Docker, pull the updater beside it so an administrator can install updates
-from Settings:
-
-```bash
-docker pull ghcr.io/offsetsecurity/offset-assure
-docker pull ghcr.io/offsetsecurity/offset-assure-updater
-```
+A Docker install is upgraded by hand: `docker compose pull`, then
+`docker compose up -d`, in the folder with `compose.yaml`. There is no updater
+container, so nothing holds the Docker socket.
 
 Then copy `deploy/docker/env.example` to `.env`, fill in the two secrets it
 asks for, and run `docker compose up -d`.
@@ -94,7 +90,7 @@ No database to install. `pnpm test` runs the suite; the end-to-end half needs
 ### Layout
 
 ```
-apps/api/       the API, worker and updater
+apps/api/       the API, worker and the Linux and Windows updaters
 apps/web/       the screens
 packs/assure/   the framework: 93 Annex A controls, their explanations,
                 Plan, the sample library and the help pages
