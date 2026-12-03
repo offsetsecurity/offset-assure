@@ -152,9 +152,10 @@ text. Downloading is itself recorded.
 | Docker | A non-root user (uid 10001), published on `127.0.0.1` only until you choose otherwise |
 
 The one-click updater needs more rights than the product, because it installs
-software: it runs as root on Linux, as SYSTEM on Windows, and on Docker it
-needs access to the Docker socket. **It is optional.** Leave it out and update
-by hand if you prefer.
+software: it runs as root on Linux and as SYSTEM on Windows. **It is optional.**
+Leave it out and update by hand if you prefer. Docker has no updater at all, so
+no container holds the Docker socket; a Docker install is upgraded with
+`docker compose pull` and `docker compose up -d`.
 
 ## Logs
 

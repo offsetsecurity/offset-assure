@@ -42,8 +42,13 @@ export interface UpdaterState {
 
 const SETTINGS_KEY = "updates.lastCheck";
 
-/** A Docker updater polls every 15 seconds; three minutes of silence means it has stopped. */
-const DOCKER_STALE_MS = 3 * 60_000;
+/**
+ * What a Docker install is told. There is no updater container: one that holds
+ * the Docker socket is the same as handing out the machine, so a Docker install
+ * is upgraded by hand with two commands (security scan F1).
+ */
+export const DOCKER_MANUAL =
+  "A Docker install is upgraded from the command line, not from here. In the folder with compose.yaml run: docker compose pull, then docker compose up -d. Your data is kept. See the Docker guide.";
 
 /** An in-progress state older than this is treated as abandoned, not as blocking. */
 const IN_PROGRESS_STALE_MS = 45 * 60_000;
@@ -117,14 +122,9 @@ export async function lastCheck(): Promise<CheckResult | null> {
 }
 
 export async function updaterState(): Promise<UpdaterState> {
-  if (config.INSTALL_KIND === "none") return { present: false, seenAt: null };
+  if (config.INSTALL_KIND === "none" || config.INSTALL_KIND === "docker") return { present: false, seenAt: null };
   const p = await readSmallJson<UpdaterPresence>(join(config.UPDATE_STATUS_DIR, PRESENCE_FILE));
   if (!p || p.kind !== config.INSTALL_KIND) return { present: false, seenAt: null };
-  if (p.kind === "docker") {
-    const seen = p.seenAt ? Date.parse(p.seenAt) : Number.NaN;
-    const fresh = !Number.isNaN(seen) && Date.now() - seen < DOCKER_STALE_MS;
-    return { present: fresh, seenAt: p.seenAt ?? null };
-  }
   return { present: true, seenAt: p.seenAt ?? p.installedAt ?? null };
 }
 
@@ -144,16 +144,13 @@ const refuse = (message: string): never => {
  * is not the signed latest is a request nobody should act on.
  */
 export async function requestUpdate(version: string, requestedBy: string): Promise<UpdateRequest> {
+  if (config.INSTALL_KIND === "docker") refuse(DOCKER_MANUAL);
   if (config.INSTALL_KIND === "none") {
     refuse("This copy was not installed with an updater, so it cannot update itself. Install the newer version with its installer.");
   }
   const updater = await updaterState();
   if (!updater.present) {
-    refuse(
-      config.INSTALL_KIND === "docker"
-        ? "The updater container is not running. Add COMPOSE_PROFILES=updates to .env, then run: docker compose up -d"
-        : "The updater for this install is missing. Reinstall with the latest installer to add it.",
-    );
+    refuse("The updater for this install is missing. Reinstall with the latest installer to add it.");
   }
 
   const status = await currentStatus();

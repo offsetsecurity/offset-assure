@@ -17,7 +17,7 @@ pictures; in an editor without Mermaid support they read as text.
 ```mermaid
 flowchart TB
   subgraph code["One codebase"]
-    api["apps/api<br/>API, worker, updater"]
+    api["apps/api<br/>API, worker, Linux and Windows updaters"]
     web["apps/web<br/>screens"]
   end
   pack["packs/assure<br/>ISO 27001"]
@@ -58,7 +58,6 @@ flowchart LR
   subgraph server["Your server"]
     api["API and screens<br/>Node, Fastify<br/>HTTPS with your certificate"]
     worker["Worker<br/>reminders, digest,<br/>nightly backup"]
-    updater["Updater<br/>no web page"]
     db[("offset.db<br/>SQLite")]
     ev[("evidence<br/>documents")]
     bk[("backups")]
@@ -74,8 +73,6 @@ flowchart LR
   worker -- email --> smtp
   api -- password reset --> smtp
   api -. check for updates .-> gh
-  updater -. download, verify .-> gh
-  api -- request --> updater
 ```
 
 ### Track A — Docker Compose
@@ -86,7 +83,6 @@ flowchart TB
   subgraph compose["Compose project offset-PRODUCT"]
     app["app<br/>API and screens"]
     worker["worker<br/>same image"]
-    updater["updater<br/>profile: updates"]
   end
   subgraph volumes["Named volumes"]
     data[("data")]
@@ -95,12 +91,9 @@ flowchart TB
     logs[("logs")]
   end
   certs["certs folder<br/>cert.pem, key.pem"]
-  sock["Docker socket"]
   app --> data & evidence & backups & logs
   worker --> data & evidence & backups & logs
   certs -. read-only .-> app
-  updater --> sock
-  updater -. rollback .-> data
 ```
 
 Node terminates TLS itself when `TLS_CERT_FILE` and `TLS_KEY_FILE` are set;
@@ -181,7 +174,7 @@ settings, which on Linux the application can write.
 
 | Track | Updater | Request folder | Status folder | Trust settings |
 |---|---|---|---|---|
-| Docker | `updater` container, Docker socket | volume, read-only to it | volume, read-only to the app | its own environment |
+| Docker | none: upgraded by hand with `docker compose pull` and `docker compose up -d` | n/a | n/a | n/a |
 | Linux | `offset-<p>-updater.service`, root, oneshot | `/var/lib/offset-<p>/updates/request` | `/var/lib/offset-<p>-updater/status` (root:app 0750, parent root-only) | `/etc/offset-<p>/updater.json` |
 | Windows | `<Product> Updater` task, SYSTEM, every minute | `ProgramData\…\<Product>\updates\request` | `ProgramData\…\<Product> updater\status` (users read) | `updater.json` beside `node.exe` |
 

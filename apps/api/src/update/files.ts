@@ -51,9 +51,8 @@ export interface UpdateStatus {
 /**
  * Proof that an updater exists for this install.
  *
- * The application only offers the Update button when one does. A Docker
- * updater rewrites this on every poll, so a stale `seenAt` means it has
- * stopped; the Linux and Windows installers write it once.
+ * The application only offers the Update button when one does. The Linux and
+ * Windows installers write it once. A Docker install has no updater.
  */
 export interface UpdaterPresence {
   kind: InstallKind;

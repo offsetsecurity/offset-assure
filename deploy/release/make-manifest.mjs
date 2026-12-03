@@ -14,8 +14,8 @@
  * size are measured here from the files themselves, never taken from anything
  * a build step claimed, so the manifest describes exactly what is uploaded.
  *
- * `--images` is {"ascend": {"image": ..., "digest": ..., "updaterImage": ...,
- * "updaterDigest": ...}} as reported by the registry push.
+ * `--images` is {"ascend": {"image": ..., "digest": ...}} as reported by the
+ * registry push.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";

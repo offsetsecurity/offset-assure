@@ -119,9 +119,7 @@ ENV DATABASE_URL=file:/app/data/offset.db \
     BACKUP_DIR=/app/backups \
     LOG_DIR=/app/logs \
     LOG_TO_FILE=true
-# /app/updates holds the handoff to the updater container. Created here so a
-# fresh named volume mounted over it starts owned by the application user.
-RUN mkdir -p /app/data /app/evidence /app/backups /app/logs /app/updates/request /app/updates/status \
+RUN mkdir -p /app/data /app/evidence /app/backups /app/logs \
  && chown -R offset:offset /app
 
 # The licence has to travel with the product, not just with the installer.
@@ -153,35 +151,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 ENTRYPOINT ["dumb-init", "--"]
 CMD ["node", "dist/server.js"]
 
-# ── updater ─────────────────────────────────────────────────────────────────
-# The container that installs updates. Built with --target updater.
-#
-# The same image as the application plus the Docker CLI and compose, so the
-# signature checking it runs is byte-for-byte the code the application ships.
-# It runs as root because it needs the Docker socket, and it is the only
-# container given it. It has no web page and listens on nothing.
-#
-# The Docker CLI is pinned by digest, so a build takes exactly the copy that
-# was checked. Move it forward when Docker publishes a new one: their Go
-# toolchain fixes reach this container only that way, and it is the one that
-# holds the Docker socket.
-FROM docker:29.10.1-cli@sha256:4e60c31615e83523afbb59773b25d055c0da9edcd5f80a4c6a6eebad49de1a25 AS docker-cli
-
-FROM runtime AS updater
-USER root
-COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
-COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-compose \
-     /usr/local/libexec/docker/cli-plugins/docker-compose
-HEALTHCHECK NONE
-CMD ["node", "dist/updater/docker.js"]
-
 # ── default ─────────────────────────────────────────────────────────────────
-# The last stage is what a plain `docker build` produces, so it is the
-# application again. Without this, adding the updater above would silently have
-# turned every untargeted build into an updater image.
+# The last stage is what a plain `docker build` produces: the application.
 FROM runtime
-# Inherited from runtime already. Said again because a scanner reads the file,
-# not the graph: the last USER in the file was the updater's root, and Trivy
-# failed every build on it (DS-0002). The updater still runs as root, which it
-# must, being the only container given the Docker socket.
 USER offset
