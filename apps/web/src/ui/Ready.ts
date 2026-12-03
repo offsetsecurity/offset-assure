@@ -314,6 +314,9 @@ function ago(t: number): string {
 const SHIELD = html`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`;
 const CHECK = html`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`;
 
+/** "an auditor", "a supervisor": the article for the word the pack uses. */
+const an = (word: string): string => (/^[aeiou]/i.test(word) ? "an" : "a");
+
 export function AuditorToday({ ready, canEdit, onRerun }: {
   ready: Readiness | null;
   canEdit: boolean;
@@ -355,14 +358,14 @@ export function AuditorToday({ ready, canEdit, onRerun }: {
       ? `Checked just now · no change, still ${n} likely ${plural(n, w.finding, w.findings)}`
       : `Checked just now · ${n} likely ${plural(n, w.finding, w.findings)}, was ${before}`
     : lastRun === null
-      ? "Run one after any change to see what an auditor would raise."
+      ? `Run one after any change to see what ${an(w.auditorShort)} ${w.auditorShort} would raise.`
       : `Last run ${ago(lastRun)}.`;
 
   return html`<div class="card pad">
     <div class="ma-banner">
       <span class="ma-icon" aria-hidden="true">${SHIELD}</span>
       <span class="ma-text">
-        <b>See what an ${w.auditorShort} would find, right now</b>
+        <b>See what ${an(w.auditorShort)} ${w.auditorShort} would find, right now</b>
         <span class=${justRan ? "ma-done" : ""} role="status">A mock audit checks every control, document and piece of evidence. ${result}</span>
       </span>
       <button type="button" class=${`btn-raised${due && !running ? " sweep" : ""}`} disabled=${running} onClick=${() => void rerun()}>
@@ -374,7 +377,7 @@ export function AuditorToday({ ready, canEdit, onRerun }: {
     <div class="sr-big" style=${`color:${n ? "var(--red)" : "var(--ready-green)"}`}>${n}</div>
     <div class="muted" style="font-size:13px;margin-bottom:6px">likely ${plural(n, w.finding, w.findings)}${before !== null && before !== n ? `, was ${before}` : ""}</div>
     ${n === 0
-      ? html`<p class="muted">Nothing an ${w.auditorShort} would obviously raise. Keep the evidence coming as each control runs.</p>`
+      ? html`<p class="muted">Nothing ${an(w.auditorShort)} ${w.auditorShort} would obviously raise. Keep the evidence coming as each control runs.</p>`
       : html`<div class=${all ? "sr-scroll" : ""}>
           ${list.map((x) => html`<div key=${x.id}>
             <button type="button" class=${`sr-exc${open === x.id ? " sel" : ""}`} onClick=${() => setOpen(open === x.id ? null : x.id)}>
