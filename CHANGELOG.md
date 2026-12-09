@@ -17,6 +17,11 @@ Every release is numbered x.y.z, for example 1.4.2:
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-09
+
+### Security
+- One more component with a published fix updated.
+
 ## [0.4.1] - 2026-12-09
 
 ### Security
