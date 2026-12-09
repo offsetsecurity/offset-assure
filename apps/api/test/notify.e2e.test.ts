@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { SMTPServer } from "smtp-server";
 import type { AddressInfo } from "node:net";
+import { smtpTlsOptions } from "./support/smtp-tls.js";
 import { buildApp } from "../src/app.js";
 import { migrate } from "../src/db/migrate.js";
 import { pool, query } from "../src/db/pool.js";
@@ -64,7 +65,7 @@ maybe("account notifications", () => {
   beforeAll(async () => {
     server = new SMTPServer({
       authOptional: true,
-      disabledCommands: ["STARTTLS"],
+      ...smtpTlsOptions(),
       onData(stream, session, callback) {
         let body = "";
         stream.on("data", (chunk: Buffer) => (body += String(chunk)));

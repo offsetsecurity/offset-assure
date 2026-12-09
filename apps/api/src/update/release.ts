@@ -32,8 +32,6 @@ export interface DockerArtifact {
   image: string;
   /** sha256:… — images are always pulled by digest, never by a movable tag. */
   digest: string;
-  updaterImage: string;
-  updaterDigest: string;
 }
 
 export interface ProductRelease {
@@ -240,15 +238,13 @@ export function validateRelease(raw: unknown, { allowHttp = false } = {}): Relea
     if (p["docker"] !== undefined) {
       const d = p["docker"] as Record<string, unknown>;
       for (const [key, pattern] of [
-        ["image", IMAGE], ["digest", DIGEST], ["updaterImage", IMAGE], ["updaterDigest", DIGEST],
+        ["image", IMAGE], ["digest", DIGEST],
       ] as const) {
         if (typeof d?.[key] !== "string" || !pattern.test(d[key] as string)) fail(`${id} docker ${key}`);
       }
       out.docker = {
         image: d["image"] as string,
         digest: d["digest"] as string,
-        updaterImage: d["updaterImage"] as string,
-        updaterDigest: d["updaterDigest"] as string,
       };
     }
     if (p["linux"] !== undefined) out.linux = checkFile(p["linux"], allowHttp, `${id} linux`);

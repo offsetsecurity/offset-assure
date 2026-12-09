@@ -91,22 +91,6 @@ jobs:
           push: true
           provenance: false
 
-      - name: Updater image
-        id: updater
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
-        with:
-          context: .
-          file: deploy/docker/Dockerfile
-          target: updater
-          build-args: |
-            PRODUCT=${{ matrix.product }}
-            APP_VERSION=${{ needs.version.outputs.version }}
-          tags: |
-            ${{ env.REGISTRY }}/offset-${{ matrix.product }}-updater:${{ needs.version.outputs.version }}
-            ${{ env.REGISTRY }}/offset-${{ matrix.product }}-updater:latest
-          push: true
-          provenance: false
-
       # The manifest names images by the digest the registry returned, so
       # nothing pushed later under the same tag can be installed in their place.
       - name: Record digests
@@ -115,9 +99,7 @@ jobs:
           cat > "out/images-${{ matrix.product }}.json" <<JSON
           {"${{ matrix.product }}": {
             "image": "${{ env.REGISTRY }}/offset-${{ matrix.product }}",
-            "digest": "${{ steps.app.outputs.digest }}",
-            "updaterImage": "${{ env.REGISTRY }}/offset-${{ matrix.product }}-updater",
-            "updaterDigest": "${{ steps.updater.outputs.digest }}"
+            "digest": "${{ steps.app.outputs.digest }}"
           }}
           JSON
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

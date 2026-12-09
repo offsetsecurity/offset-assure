@@ -159,6 +159,15 @@ if ($grantTo) {
 # Older versions let every user change it, so existing installs are closed too.
 # SIDs, not names, so this works on Windows in any language.
 Write-Host "  closing the data folder to everyone but the service and administrators..."
+# First take it over. A folder that already existed may have been made by an
+# ordinary user, who would stay its owner (and so could change its permissions
+# back) and could have added their own entries, which removing the named groups
+# below would not touch. Administrators become the owner of everything in it,
+# and every entry anybody added is dropped, before the right ones go on.
+& icacls "$DataDir" /setowner "*S-1-5-32-544" /T /C /Q | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Could not take ownership of $DataDir" }
+& icacls "$DataDir" /reset /T /C /Q | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Could not reset the permissions on $DataDir" }
 # In this order: grant, then remove, then close the top folder last, so that
 # nothing inside becomes unreachable half way through.
 & icacls "$DataDir" /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" /T /C /Q | Out-Null

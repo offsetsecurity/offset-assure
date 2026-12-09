@@ -245,4 +245,24 @@ maybe("reports", () => {
       await grab("../web/src/ui/format.ts"),
     );
   });
+
+  it("F9: makes reports one at a time, turning away a crowd, and limits each address", async () => {
+    // Ten at once: a handful are made, the rest are told it is busy. None fail.
+    const burst = await Promise.all(
+      Array.from({ length: 10 }, () => app.inject({ url: "/api/v1/reports/executive-summary", headers: read(), remoteAddress: "198.51.100.20" })),
+    );
+    const codes = burst.map((r) => r.statusCode);
+    expect(codes.filter((c) => c === 200).length).toBeGreaterThan(0);
+    expect(codes.filter((c) => c === 503).length).toBeGreaterThan(0);
+    expect(codes.every((c) => c === 200 || c === 503)).toBe(true);
+
+    // One after another from one address: refused once past the limit.
+    let refused = false;
+    for (let i = 0; i < 25 && !refused; i++) {
+      const r = await app.inject({ url: "/api/v1/reports/executive-summary", headers: read(), remoteAddress: "198.51.100.21" });
+      if (r.statusCode === 429) refused = true;
+      else expect(r.statusCode).toBe(200);
+    }
+    expect(refused).toBe(true);
+  }, 120_000);
 });

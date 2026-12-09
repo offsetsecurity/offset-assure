@@ -20,6 +20,66 @@ Every release is numbered x.y.z, for example 1.4.2:
 ### Fixed
 - A record in a list (risks, controls, evidence, suppliers and the other registers, Applicability, Gap analysis and the audit trail) now opens from the keyboard: Tab to the row, then Enter or Space. Before, it opened only with a mouse.
 
+## [0.4.2] - 2026-12-09
+
+### Security
+- One more component with a published fix updated.
+
+## [0.4.1] - 2026-12-09
+
+### Security
+- A crafted certificate file is refused at once instead of tying up the server.
+- Components with published fixes updated.
+
+## [0.4.0] - 2026-12-03
+
+Security fixes and one removal. Your data moves across on its own.
+
+### Removed
+
+- **The Docker updater.** Docker installs no longer have an updater container
+  or an Update button. The container held the Docker socket, which is the same
+  as holding the machine. Upgrade a Docker install by hand: take a backup in
+  Settings → Backups, then in the folder with `compose.yaml` run
+  `docker compose pull` and `docker compose up -d`. If `.env` names a version,
+  change it first.
+  **Coming from 0.3.0 on Docker:** delete the `COMPOSE_PROFILES=updates` and
+  `OFFSET_UPDATER_IMAGE` lines from `.env`, then run
+  `docker compose pull` and `docker compose up -d --remove-orphans`.
+
+### Changed
+
+- Email is only sent over an encrypted connection, always. If your own mail
+  server cannot encrypt, email stops until it offers STARTTLS or port 465.
+- On a network install (Docker or a hosted one), the first administrator must
+  type the setup code printed in the server log.
+- Uploads are limited to 60 a minute, and are refused when the disk has less
+  than 500 MB free.
+
+### Security fixes
+
+- Sign-in: wrong passwords sent all at once each count, timing no longer shows
+  which accounts have an invitation waiting, and wrong current passwords on a
+  password change now lock the account.
+- Changing a person's email, or switching them off, cancels any invitation or
+  reset password already sent.
+- Windows: only administrators can change the files the system account runs,
+  and folders someone else made first are taken over.
+- Linux: the installer never runs settings values as code, and the updater's
+  status folder can only be changed by root.
+- An installed copy reads only the settings file in its own data folder.
+- PDF reports and templates are limited; file names lose hidden
+  text-reordering characters.
+- A connection reset on the HTTPS port no longer stops the server.
+- Downloads are never kept by the browser, and the image carries no package
+  manager or download tools.
+
+### Fixed
+
+- Text colours meet WCAG AA contrast, and every search and owner box has a
+  name screen readers can read.
+- Small wording and navigation fixes on the sign-in, Plan and mock audit pages.
+
 ## [0.3.0] - 2026-11-25
 
 New features and a new look. Nothing you rely on is

@@ -280,6 +280,18 @@ export async function userRoutes(app: FastifyInstance): Promise<void> {
       if (body.disabled === true) {
         await tx.query("delete from sessions where user_id = $1", [id]);
       }
+      // An invitation or temporary password already mailed was written for the
+      // old address, which may belong to somebody else (a typo, a reused
+      // mailbox). Changing the address, or switching the account off, spends
+      // them: send a new one if it is still wanted (security scan F15).
+      const emailChanged =
+        body.email !== undefined && body.email.trim().toLowerCase() !== String(before.email ?? "").trim().toLowerCase();
+      if (emailChanged || body.disabled === true) {
+        await tx.query(
+          "update password_resets set used_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') where user_id = $1 and used_at is null",
+          [id],
+        );
+      }
     });
 
     const after = await byId(id);

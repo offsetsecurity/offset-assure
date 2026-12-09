@@ -7,7 +7,7 @@ import { openWithStatus } from "./deepLink.js";
 import { FlightPath, Forecast, Team } from "./ReadyDashboard.js";
 import { HomeHero } from "./Home.js";
 import {
-  STATUS_ORDER, STATUS_LABEL, STATUS_COLOR, STATUS_PILL, RISK_BAND_COLOR, MATURITY_LEVELS,
+  STATUS_ORDER, STATUS_LABEL, STATUS_COLOR, STATUS_PILL, RISK_CHIP_COLOR, MATURITY_LEVELS,
   themeColor, pct, plural,
 } from "./format.js";
 
@@ -142,7 +142,7 @@ export function Dashboard({ themes, themeLabel, itemLabel, pack, name = "" }: {
    * everything sitting in "Not Started" for ever. The spread of levels is the
    * same question asked of the data that actually exists.
    */
-  const LEVEL_COLOR = ["#97A0B1", "#D2333D", "#D75A12", "#C47A06", "#14915A", "#0f766e"];
+  const LEVEL_COLOR = ["#97A0B1", "#D2333D", "#D75A12", "#A15F00", "#14915A", "#0f766e"];
   const statusSlices = scoresMaturity
     ? [
         ...MATURITY_LEVELS.map((l) => ({
@@ -200,7 +200,7 @@ export function Dashboard({ themes, themeLabel, itemLabel, pack, name = "" }: {
           : `${rs.total} in the register`,
         "#B42830", "risks")}
       ${kpi("Evidence items", ev.total,
-        stale ? html`<span style="color:var(--amber)">${stale} need refreshing</span>`
+        stale ? html`<span style="color:var(--amber-text)">${stale} need refreshing</span>`
               : `${fresh} collected recently`,
         "#0f766e", "evidence")}
       ${scoresMaturity
@@ -319,7 +319,7 @@ export function Dashboard({ themes, themeLabel, itemLabel, pack, name = "" }: {
                     </td>
                     <td class="muted">${r.owner || "—"}</td>
                     <td style="text-align:right">
-                      <span class="score" style=${`background:${RISK_BAND_COLOR[r.band]}`}>${r.inherent}</span>
+                      <span class="score" style=${`background:${RISK_CHIP_COLOR[r.band]}`}>${r.inherent}</span>
                     </td>
                   </tr>`)}
               </tbody>

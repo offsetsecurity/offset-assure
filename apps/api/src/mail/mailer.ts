@@ -165,6 +165,11 @@ function buildTransport(s: SmtpSettings): Transporter {
     host: s.host.trim(),
     port: s.port,
     secure: s.secure,
+    // Always insist on encryption. On port 587 the connection starts in plain
+    // text; without this, someone in between could hide the offer to upgrade
+    // and read the mail password and every email (security scan F10). There is
+    // no setting to turn it off.
+    requireTLS: !s.secure,
     // Anonymous relays are normal on an internal network, so auth is only sent
     // when there is something to send.
     auth: s.username.trim() && password ? { user: s.username.trim(), pass: password } : undefined,

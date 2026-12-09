@@ -120,7 +120,7 @@ export function Forecast({ d, words = WORDS }: { d: ReadinessDashboard; words?: 
           ${now ? html`<circle cx=${x(now.day)} cy=${y(now.pct)} r="5" fill="#15803d" />` : null}
         </svg>`}
     <p style="font-size:12.5px;margin:4px 0 0" class="muted">
-      ${d.weekChange > 0 ? html`<b style="color:var(--green)">+${d.weekChange} points</b> this week. ` : d.weekChange < 0 ? html`<b style="color:var(--red)">${d.weekChange} points</b> this week. ` : "No change this week. "}
+      ${d.weekChange > 0 ? html`<b style="color:var(--green-text)">+${d.weekChange} points</b> this week. ` : d.weekChange < 0 ? html`<b style="color:var(--red)">${d.weekChange} points</b> this week. ` : "No change this week. "}
       ${d.projectedReady ? `At this pace: ready ${longDay(d.projectedReady)}.` : "No pace to forecast from yet."}
     </p>
   </div>`;

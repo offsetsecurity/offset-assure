@@ -7,7 +7,7 @@ import { canRead, canWrite, requireAuth, assertCanWrite } from "../auth/rbac.js"
 import { audit } from "../audit/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
 import { config } from "../config.js";
-import { attachmentHeader, deleteStored, pathOfStored, storeFile, UploadTooLarge } from "../lib/files.js";
+import { assertRoomToStore, attachmentHeader, deleteStored, pathOfStored, storeFile, UPLOAD_RATE, UploadTooLarge } from "../lib/files.js";
 import { tellNewVersion } from "../lib/record-version.js";
 
 /**
@@ -91,13 +91,14 @@ export async function attachmentRoutes(app: FastifyInstance): Promise<void> {
     return { attachments: rows.map(present) };
   });
 
-  app.post("/api/v1/attachments/:register/:id", { preHandler: canWrite }, async (request, reply) => {
+  app.post("/api/v1/attachments/:register/:id", { preHandler: canWrite, config: { rateLimit: UPLOAD_RATE } }, async (request, reply) => {
     requireAuth(request);
     assertCanWrite(request.user.role);
     const { register, id } = recordParams.parse(request.params);
     const { table, label } = ATTACHABLE[register]!;
     if (!(await recordExists(table, id))) throw notFound(`${label} not found.`);
 
+    await assertRoomToStore();
     const part = await request.file();
     if (!part) throw badRequest("No file was attached.");
 
@@ -147,7 +148,9 @@ export async function attachmentRoutes(app: FastifyInstance): Promise<void> {
     reply
       .header("content-type", "application/octet-stream")
       .header("content-disposition", attachmentHeader(row.file_name))
-      .header("x-content-type-options", "nosniff");
+      .header("x-content-type-options", "nosniff")
+      // A register's files can be confidential: no browser or proxy keeps a copy.
+      .header("cache-control", "no-store");
     return reply.send(createReadStream(path));
   });
 

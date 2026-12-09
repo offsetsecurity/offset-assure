@@ -19,7 +19,9 @@
   --brand:#2457D6; --brand-hover:#1B47BA; --brand-press:#163C9E; --brand-2:#5B83F5; --brand-soft:#EBF0FD; --brand-ink:#1B44AE; --link:#1E4FCB;
   /* Status: each a strong tone, a soft fill and an ink for text on the fill. */
   --green:#14915A; --soc-green:#14915A; --green-soft:#E4F5EC; --green-ink:#0B6640;
-  --amber:#C47A06; --amber-soft:#FEF2D9; --amber-ink:#8A5200;
+  /* Text in green, amber or orange: darker than the fills, so it reaches 4.5:1 on white and on the soft tints (WCAG 1.4.3). */
+  --green-text:#0E7A4B; --amber-text:#9A5B00; --high-text:#B84C0E;
+  --amber:#A15F00; --amber-soft:#FEF2D9; --amber-ink:#8A5200;
   --red:#D2333D; --red-soft:#FDE8E9; --red-ink:#A1212A;
   --high:#D75A12; --high-soft:#FFEDDF;
   --slate:#566176; --slate-soft:#EFF1F5;
@@ -511,8 +513,8 @@ a.stat:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);border-color
 .hero-fact b{font-size:20px;font-weight:650;letter-spacing:-.025em;font-variant-numeric:tabular-nums;line-height:1.15}
 .hero-fact b small{font-size:13px;font-weight:550;color:var(--faint)}
 .hero-fact span{font-size:12px;color:var(--muted)}
-.hero-fact.warn b{color:var(--amber)}
-.hero-fact.ok b{color:var(--green)}
+.hero-fact.warn b{color:var(--amber-text)}
+.hero-fact.ok b{color:var(--green-text)}
 @media (max-width:1180px){.hero{grid-template-columns:1fr}.hero-side{justify-content:flex-start}}
 @media (max-width:640px){.hero{padding:22px 20px}.hero-side{flex-direction:column;align-items:flex-start;gap:12px}.hero-facts{flex-direction:row;flex-wrap:wrap}}
 

@@ -36,7 +36,8 @@ const SLUG = `offset-${product}`;
 const APP = `/opt/${SLUG}`;
 const DATA = `/var/lib/${SLUG}`;
 const REQUESTS = join(DATA, "updates", "request");
-const STATUS = join(DATA, "update-status");
+// Outside DATA on purpose: the application owns DATA, and this runs as root.
+const STATUS = `/var/lib/${SLUG}-updater/status`;
 const WORK = `/var/cache/${SLUG}-updater`;
 const SETTINGS = `/etc/${SLUG}/updater.json`;
 

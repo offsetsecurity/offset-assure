@@ -7,7 +7,7 @@ import {
   risks, riskToInput, RISK_STATUSES, RISK_TREATMENTS, pack,
   type Risk, type RiskInput, type RiskBand,
 } from "../persistence/apiClient.js";
-import { RISK_BAND_COLOR, since, plural } from "./format.js";
+import { RISK_BAND_COLOR, RISK_CHIP_COLOR, since, plural } from "./format.js";
 import { LinkPicker } from "./LinkPicker.js";
 import { useTarget, settle, goBack, focusFix, type Target } from "./deepLink.js";
 import { suggestControls } from "./suggest.js";
@@ -164,7 +164,7 @@ export function Risks({ canEdit, controls = [], itemLabel = "control" }: {
   if (error) return html`<div class="card pad err">${error}</div>`;
 
   const scoreChip = (value: number, chipBand: RiskBand): VNode =>
-    html`<span class="score" style=${`background:${RISK_BAND_COLOR[chipBand]}`}>${value}</span>`;
+    html`<span class="score" style=${`background:${RISK_CHIP_COLOR[chipBand]}`}>${value}</span>`;
 
   const bandOf = (score: number): RiskBand =>
     score >= 20 ? "critical" : score >= 12 ? "elevated" : "acceptable";
@@ -223,7 +223,7 @@ export function Risks({ canEdit, controls = [], itemLabel = "control" }: {
 
     <div class="card pad">
       <div class="toolbar">
-        <input type="search" placeholder="Search risks…" value=${q}
+        <input type="search" aria-label="Search risks" placeholder="Search risks…" value=${q}
                onInput=${(e: Event) => setQ((e.target as HTMLInputElement).value)} />
         <select value=${status} onChange=${(e: Event) => setStatus((e.target as HTMLSelectElement).value)}>
           <option value="">All statuses</option>

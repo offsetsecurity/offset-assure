@@ -67,7 +67,7 @@ no external dependencies at runtime and no database server to operate.
 |---|---|
 | Windows | An installer. Node is bundled; nothing else is required |
 | Linux | A tarball installed as two systemd units. Node is bundled. Works back to RHEL 8 (glibc 2.28) |
-| Docker | Two containers, application and worker, with an optional updater. The images are pulled from the registry |
+| Docker | Two containers, application and worker. The images are pulled from the registry |
 
 - **HTTPS** is terminated by the application itself, using the customer's own
   certificate. No proxy is required.

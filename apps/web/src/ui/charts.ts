@@ -107,11 +107,12 @@ export function heatmap(
   counts: Record<string, number>,
   onPick?: (impact: number, likelihood: number) => void,
 ): VNode {
+  // Darker than the bands' bar colours: the count in a cell is white text (WCAG 1.4.3).
   const shade = (score: number): string => {
     if (score >= 20) return "#D2333D";
-    if (score >= 12) return "#D75A12";
-    if (score >= 6) return "#C47A06";
-    return "#14915A";
+    if (score >= 12) return "#B84C0E";
+    if (score >= 6) return "#9A5B00";
+    return "#0E7A4B";
   };
 
   const rows = [5, 4, 3, 2, 1].map(
@@ -159,7 +160,7 @@ export function themeGrid(
   const shade = (p: number): string => {
     if (p >= 80) return "#14915A";
     if (p >= 60) return "#65a30d";
-    if (p >= 40) return "#C47A06";
+    if (p >= 40) return "#A15F00";
     if (p >= 20) return "#D75A12";
     return "#D2333D";
   };
