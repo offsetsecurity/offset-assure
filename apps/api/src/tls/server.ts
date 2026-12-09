@@ -85,6 +85,11 @@ export function dualServerFactory(options: TlsOptions, limits: { idleMs: number;
     const startTls = secure.listeners("connection") as ((s: Socket) => void)[];
     secure.removeAllListeners("connection");
     secure.on("connection", (socket: Socket) => {
+      // Until the TLS or HTTP server takes the socket, nothing else listens
+      // for its errors: a client that resets the connection here would
+      // otherwise throw and stop the whole process. Kept after the handoff;
+      // the servers add their own handlers beside it.
+      socket.on("error", () => socket.destroy());
       socket.once("readable", () => {
         socket.setTimeout(0);
         const first = socket.read(1) as Buffer | null;

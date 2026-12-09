@@ -1,15 +1,16 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { query, withTransaction } from "../db/pool.js";
 import { nowIso } from "../lib/time.js";
-import { hashPassword, needsRehash, validatePasswordStrength, verifyPassword } from "../auth/password.js";
+import { hashPassword, needsRehash, standInHash, validatePasswordStrength, verifyPassword } from "../auth/password.js";
 import {
   afterPasswordChange, createSession, destroySession, verifyCsrf, type SessionUser, type UserRole,
 } from "../auth/session.js";
 import { requireAuth, canRead } from "../auth/rbac.js";
 import { audit, auditAnonymous } from "../audit/audit.js";
 import { noteSignIn } from "../lib/signin-log.js";
+import { setupCodeMatches, setupCodeRequired } from "../auth/setup-code.js";
 import { badRequest, HttpError } from "../lib/errors.js";
 import {
   issuedInLastHour, issueTemporaryPassword, MAX_PER_HOUR, spendAll, TEMPORARY_MINUTES,
@@ -17,20 +18,12 @@ import {
 } from "../auth/temporary.js";
 import { ownPasswordChanged, temporaryPassword } from "../mail/notify.js";
 import {
-  ADDRESS_MAX_FAILED, ADDRESS_WINDOW_MINUTES, addressBlocked, noteAddressFailure,
+  ADDRESS_MAX_FAILED, ADDRESS_WINDOW_MINUTES, addressBlocked, noteAddressFailure, reserveAddressAttempt,
 } from "../auth/address-limit.js";
 import { clearTrustedFailures, knownDevice, noteTrustedFailure, rememberDevice, trustedBlocked } from "../auth/device.js";
 
 const MAX_FAILED = 5;
 const LOCK_MINUTES = 15;
-
-/**
- * A hash of a password nobody knows, made once with the same settings as real
- * ones, so checking against it costs what checking a real account costs.
- */
-let standIn: Promise<string> | undefined;
-const standInHash = (): Promise<string> =>
-  (standIn ??= hashPassword(randomBytes(24).toString("base64url")));
 
 const loginBody = z.object({
   username: z.string().min(1).max(100),
@@ -80,6 +73,25 @@ function oneAtATime(key: string, work: () => Promise<void>): Promise<void> {
   void next.finally(() => {
     if (resetQueue.get(key) === next) resetQueue.delete(key);
   });
+  return next;
+}
+
+/**
+ * Sign-ins to one account, one after another. The failure count is read
+ * before the slow password check and written after it; several wrong
+ * guesses sent together all read the same count, so the lockout counted
+ * them as one (security scan F7, Nov 2026). In a queue, each reads the
+ * count the one before it wrote.
+ */
+const signInQueue = new Map<string, Promise<unknown>>();
+
+function oneSignInAtATime<T>(key: string, work: () => Promise<T>): Promise<T> {
+  const previous = signInQueue.get(key) ?? Promise.resolve();
+  const next = previous.then(work, work);
+  signInQueue.set(key, next);
+  void next.finally(() => {
+    if (signInQueue.get(key) === next) signInQueue.delete(key);
+  }).catch(() => {});
   return next;
 }
 
@@ -142,6 +154,8 @@ const bootstrapBody = z.object({
   name: z.string().min(1).max(200),
   email: z.string().email(),
   password: z.string(),
+  /** Only asked for when the install can be reached from the network. */
+  setupCode: z.string().max(40).optional(),
 });
 
 interface UserRow {
@@ -160,7 +174,8 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   /** Has an admin been created yet? Drives the first-run wizard in the SPA. */
   app.get("/api/v1/auth/bootstrap", async () => {
     const { rows } = await query<{ n: number }>("select count(*) as n from users");
-    return { needsBootstrap: (rows[0]?.n ?? 0) === 0 };
+    const needsBootstrap = (rows[0]?.n ?? 0) === 0;
+    return { needsBootstrap, needsSetupCode: needsBootstrap && setupCodeRequired() };
   });
 
   /** First-run only: create the initial admin. Refuses once any user exists. */
@@ -173,6 +188,11 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     }
 
     const body = bootstrapBody.parse(request.body);
+
+    if (setupCodeRequired() && !setupCodeMatches(body.setupCode)) {
+      await auditAnonymous(request.ip, "Setup refused", "wrong or missing setup code");
+      throw new HttpError(403, "Enter the setup code. It is printed in the server's log when it starts.");
+    }
 
     const strength = validatePasswordStrength(body.password);
     if (strength) throw badRequest(strength);
@@ -215,7 +235,20 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
         `Too many failed sign-ins from this address. Try again in ${ADDRESS_WINDOW_MINUTES} minutes.`,
       );
     }
+    const release = reserveAddressAttempt(address);
+    try {
+      return await oneSignInAtATime(`login:${body.username.toLowerCase()}`, () => signIn(request, reply, body, address));
+    } finally {
+      release();
+    }
+  });
 
+  async function signIn(
+    request: FastifyRequest,
+    reply: FastifyReply,
+    body: z.infer<typeof loginBody>,
+    address: string,
+  ): Promise<{ user: SessionUser }> {
     const { rows } = await query<UserRow>(
       `select id, username, name, email, role, password_hash, disabled, failed_logins, locked_until
          from users where username = $1`,
@@ -250,11 +283,15 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     // and in tens of milliseconds for a real one, which told anybody timing
     // the replies which usernames exist.
     if (!row || !row.password_hash) {
+      // Two, as a wrong password for a real account costs two: its own and
+      // the temporary-password check (scan F8).
+      await verifyPassword(await standInHash(), body.password);
       await verifyPassword(await standInHash(), body.password);
       return reject("no such user");
     }
     if (row.disabled) {
-      // Pays for a hash too, so a disabled account is not told apart by timing (F3).
+      // Pays for two hashes too, so a disabled account is not told apart by timing (F3, F8).
+      await verifyPassword(await standInHash(), body.password);
       await verifyPassword(await standInHash(), body.password);
       return reject("account disabled");
     }
@@ -287,14 +324,15 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
 
     if (!ok && locked) return reject("account locked");
     if (!ok) {
-      const failed = row.failed_logins + 1;
+      // Counted in the database itself, not from the value read earlier.
+      const counted = await query<{ failed_logins: number }>(
+        "update users set failed_logins = failed_logins + 1 where id = $1 returning failed_logins",
+        [row.id],
+      );
+      const failed = counted.rows[0]?.failed_logins ?? row.failed_logins + 1;
       const lockUntil =
         failed >= MAX_FAILED ? new Date(Date.now() + LOCK_MINUTES * 60_000).toISOString() : null;
-      await query("update users set failed_logins = $2, locked_until = $3 where id = $1", [
-        row.id,
-        failed,
-        lockUntil,
-      ]);
+      if (lockUntil) await query("update users set locked_until = $2 where id = $1", [row.id, lockUntil]);
       if (lockUntil) noteSignIn("LOCKED", row.username, address, `${failed} wrong passwords; locked for ${LOCK_MINUTES} minutes`);
       return reject("bad password");
     }
@@ -338,7 +376,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     });
 
     return { user };
-  });
+  }
 
   /**
    * "Forgot password?" on the sign-in page. Administrators only.
@@ -380,9 +418,32 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     }
 
     if (!request.user.mustChangePassword) {
-      if (!body.currentPassword || !(await verifyPassword(row.password_hash, body.currentPassword))) {
+      // Guesses of the current password are counted like sign-in guesses, one
+      // at a time, so a stolen session cannot be used to find the password
+      // out (security scan F16).
+      const userId = request.user.id;
+      const sessionUser = request.user;
+      await oneSignInAtATime(`password:${userId}`, async () => {
+        const state = await query<{ locked_until: string | null }>(
+          "select locked_until from users where id = $1", [userId]);
+        if (state.rows[0]?.locked_until && state.rows[0].locked_until > nowIso()) {
+          throw new HttpError(429, `Too many wrong passwords. Try again in ${LOCK_MINUTES} minutes.`);
+        }
+        if (body.currentPassword && (await verifyPassword(row.password_hash!, body.currentPassword))) return;
+
+        const counted = await query<{ failed_logins: number }>(
+          "update users set failed_logins = failed_logins + 1 where id = $1 returning failed_logins", [userId]);
+        const failed = counted.rows[0]?.failed_logins ?? 1;
+        if (failed >= MAX_FAILED) {
+          await query("update users set locked_until = $2 where id = $1",
+            [userId, new Date(Date.now() + LOCK_MINUTES * 60_000).toISOString()]);
+          // End every session, this one included: whoever was guessing is out.
+          await query("delete from sessions where user_id = $1", [userId]);
+          noteSignIn("LOCKED", sessionUser.username, request.ip, `${failed} wrong current passwords on the password page; locked for ${LOCK_MINUTES} minutes`);
+        }
+        await audit(request, { action: "Wrong current password", entity: "user", entityId: userId });
         throw badRequest("Your current password is not right.");
-      }
+      });
     }
 
     const complaint = validatePasswordStrength(body.newPassword);

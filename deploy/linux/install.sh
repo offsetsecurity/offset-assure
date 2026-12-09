@@ -165,17 +165,24 @@ say "installed the application to $app_dir"
 # the application, and the data folder belongs to the application's account, so
 # a link planted in it would turn "write the settings file" into "write
 # wherever the link points".
-for path in "$data_dir" "$env_file" "$data_dir/update-status" "$data_dir/updates"; do
+for path in "$data_dir" "$env_file" "$data_dir/updates"; do
   [ -L "$path" ] && die "$path is a symbolic link. Refusing to write through it."
 done
 
-mkdir -p "$data_dir"/{data,evidence,backups,logs,updates/request,update-status}
+mkdir -p "$data_dir"/{data,evidence,backups,logs,updates/request}
 chown -R "$slug":"$slug" "$data_dir"
 chmod 750 "$data_dir"
 
 # The updater's half of the handoff: root writes, the application only reads.
-chown -R root:"$slug" "$data_dir/update-status"
-chmod 750 "$data_dir/update-status"
+# Outside the data folder, in a folder only root can change, so the
+# application cannot swap it for a link that root would then write through.
+# (Older versions kept it in $data_dir/update-status; that copy is unused.)
+status_dir="/var/lib/$slug-updater/status"
+mkdir -p "$status_dir"
+chown root:root "/var/lib/$slug-updater"
+chmod 755 "/var/lib/$slug-updater"
+chown root:"$slug" "$status_dir"
+chmod 750 "$status_dir"
 mkdir -p "/var/cache/$slug-updater" "/etc/$slug"
 chmod 700 "/var/cache/$slug-updater"
 say "created $data_dir for the database, evidence, backups and logs"
@@ -252,18 +259,28 @@ fi
 # new ones, so an upgraded server gains the Update button too.
 for line in "INSTALL_KIND=linux" \
             "UPDATE_REQUEST_DIR=$data_dir/updates/request" \
-            "UPDATE_STATUS_DIR=$data_dir/update-status"; do
+            "UPDATE_STATUS_DIR=$status_dir"; do
   grep -q "^${line%%=*}=" "$env_file" || printf '%s\n' "$line" >> "$env_file"
 done
+# An older install names the old folder: point it at the new one. sed -i
+# replaces the file rather than writing through it, and it was checked above.
+sed -i "s#^UPDATE_STATUS_DIR=.*#UPDATE_STATUS_DIR=$status_dir#" "$env_file"
+chown "$slug":"$slug" "$env_file"
+chmod 600 "$env_file"
 printf '{"kind":"linux","installedAt":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  > "$data_dir/update-status/updater.json"
-chmod 644 "$data_dir/update-status/updater.json"
+  > "$status_dir/updater.json"
+chmod 644 "$status_dir/updater.json"
 
 # What it will actually listen on, which after an upgrade is whatever the
 # existing settings say rather than what this run was given.
 setting() { sed -n "s/^$1=//p" "$env_file" | tail -1 | tr -d '\r'; }
 port="$(setting PORT)"; port="${port:-8080}"
 host="$(setting HOST)"
+# The settings file belongs to the application's account, and this script runs
+# as root: anything read from it is checked before use, never trusted as code.
+case "$port" in ""|*[!0-9]*) die "PORT in $env_file is not a number: $port" ;; esac
+[ "${#port}" -le 5 ] || die "PORT in $env_file is not a port number: $port"
+case "$host" in *[!A-Za-z0-9.:\[\]-]*) die "HOST in $env_file is not a host name or address: $host" ;; esac
 scheme=http
 [ -n "$(setting TLS_CERT_FILE)" ] && scheme=https
 # A certificate uploaded on the Settings screen sits beside the database.
@@ -391,9 +408,10 @@ probe="$scheme://$probe_host:$port/api/v1/health/ready"
 started=no
 for _ in $(seq 1 30); do
   sleep 1
-  if NODE_TLS_REJECT_UNAUTHORIZED=0 "$node_bin" -e "
-       fetch('$probe').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))
-     " >/dev/null 2>&1; then
+  # The address goes in as an argument, never pasted into the program.
+  if NODE_TLS_REJECT_UNAUTHORIZED=0 "$node_bin" -e '
+       fetch(process.argv[1]).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))
+     ' "$probe" >/dev/null 2>&1; then
     started=yes; break
   fi
 done

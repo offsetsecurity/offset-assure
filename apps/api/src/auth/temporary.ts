@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import { query, withTransaction } from "../db/pool.js";
 import { isoAgo, isoIn, nowIso } from "../lib/time.js";
-import { hashPassword, verifyPassword } from "./password.js";
+import { hashPassword, standInHash, verifyPassword } from "./password.js";
 
 /**
  * Temporary passwords for an administrator who has forgotten theirs.
@@ -101,7 +101,14 @@ export async function useTemporaryPassword(
     [userId, nowIso(), ...kinds],
   );
   const row = rows[0];
-  if (!row || !(await verifyPassword(row.password_hash, plain))) return false;
+  // With nothing outstanding, still pay for one check: otherwise a wrong
+  // password is quicker for an account with no invitation or reset waiting,
+  // and the time of the answer says which accounts have one (scan F8).
+  if (!row) {
+    await verifyPassword(await standInHash(), plain);
+    return false;
+  }
+  if (!(await verifyPassword(row.password_hash, plain))) return false;
 
   const { rowCount } = await query(
     "update password_resets set used_at = $2 where id = $1 and used_at is null",

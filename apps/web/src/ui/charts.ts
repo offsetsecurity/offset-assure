@@ -160,7 +160,7 @@ export function themeGrid(
   const shade = (p: number): string => {
     if (p >= 80) return "#14915A";
     if (p >= 60) return "#65a30d";
-    if (p >= 40) return "#C47A06";
+    if (p >= 40) return "#A15F00";
     if (p >= 20) return "#D75A12";
     return "#D2333D";
   };

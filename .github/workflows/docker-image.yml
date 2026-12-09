@@ -63,21 +63,6 @@ jobs:
           push: true
           provenance: false
 
-      - name: Updater image
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
-        with:
-          context: .
-          file: deploy/docker/Dockerfile
-          target: updater
-          build-args: |
-            PRODUCT=${{ env.PRODUCT }}
-            APP_VERSION=${{ env.VERSION }}
-          tags: |
-            ${{ env.REGISTRY }}/offset-${{ env.PRODUCT }}-updater:${{ env.VERSION }}
-            ${{ env.REGISTRY }}/offset-${{ env.PRODUCT }}-updater:latest
-          push: true
-          provenance: false
-
       - name: How to use it
         run: |
           {

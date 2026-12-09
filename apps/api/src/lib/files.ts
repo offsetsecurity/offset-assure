@@ -17,11 +17,12 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { mkdir, rm, stat } from "node:fs/promises";
+import { mkdir, rm, stat, statfs } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import type { Readable } from "node:stream";
 import { config } from "../config.js";
+import { HttpError } from "./errors.js";
 
 export interface StoredFile {
   /** Our name for it. The only thing that ever touches the filesystem. */
@@ -30,6 +31,35 @@ export interface StoredFile {
   name: string;
   size: number;
   sha256: string;
+}
+
+/** At most this many uploads from one address a minute (security scan F14). */
+export const UPLOAD_RATE = { max: 60, timeWindow: "1 minute" } as const;
+
+/**
+ * Refuses an upload while the disk is nearly full. Without it a signed-in
+ * contributor could fill the disk with files, and then nobody could sign in,
+ * save or back up (security scan F14). When the free space cannot be read the
+ * upload goes ahead: a check that cannot run must not stop all uploads.
+ */
+export async function assertRoomToStore(): Promise<void> {
+  if (config.MIN_FREE_DISK_MB === 0) return;
+  let folder = evidenceDir();
+  for (let i = 0; i < 6; i++) {
+    try {
+      const fs = await statfs(folder);
+      const freeMb = (Number(fs.bavail) * Number(fs.bsize)) / (1024 * 1024);
+      if (freeMb < config.MIN_FREE_DISK_MB) {
+        throw new HttpError(507, "The server's disk is nearly full, so this file was not saved. Ask the person who runs the server to free some space, then try again.");
+      }
+      return;
+    } catch (err) {
+      if (err instanceof HttpError) throw err;
+      const parent = dirname(folder);
+      if (parent === folder) return;
+      folder = parent;
+    }
+  }
 }
 
 /** Absolute path of the folder holding uploaded files. */
@@ -67,7 +97,11 @@ export function safeFileName(raw: string): string {
     // most, because a filename carrying them could inject its own HTTP
     // headers on the way back out.
     // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, "")
+    // Characters that reorder the text around them: a name holding one can show
+    // "Q3-audit<U+202E>fdp.exe" as "Q3-auditexe.pdf" (security scan F18). They
+    // are never part of a real file name, so they are dropped, not refused.
+    .replace(/[‪-‮⁦-⁩]/g, "")
     .replace(/[\\/]/g, "_")
     .replace(/^\.+/, "")
     .trim()

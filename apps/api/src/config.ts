@@ -3,8 +3,22 @@ import { z } from "zod";
 import { resolve } from "node:path";
 import { releaseUrlFor } from "./update/release.js";
 
-loadDotenv({ path: resolve(process.cwd(), "../../.env") });
-loadDotenv(); // also allow a local .env inside apps/api
+/**
+ * The settings files to read, first one wins for each key.
+ *
+ * The file two folders up is the repository's own .env, for development
+ * (run from apps/api). An installed copy never reads it: there the working
+ * folder is the data folder, and two folders up is a shared place such as
+ * C:\ProgramData, where any local user could put a file that would override
+ * the real settings.
+ */
+export function envFiles(installKind: string | undefined, cwd: string): string[] {
+  const own = resolve(cwd, ".env");
+  if (installKind && installKind !== "none") return [own];
+  return [resolve(cwd, "../../.env"), own];
+}
+
+for (const path of envFiles(process.env["INSTALL_KIND"], process.cwd())) loadDotenv({ path });
 
 /**
  * The products this codebase builds.
@@ -130,6 +144,12 @@ const schema = z.object({
   WEB_DIR: z.string().optional(),
   /** Largest single upload. Enforced as the bytes arrive, not from a header. */
   MAX_UPLOAD_MB: z.coerce.number().int().min(1).max(500).default(25),
+  /**
+   * An upload is refused while the disk holding the files has less than this
+   * free, so a flood of uploads cannot fill it and stop sign-ins and backups
+   * for everyone. 0 turns the check off.
+   */
+  MIN_FREE_DISK_MB: z.coerce.number().int().min(0).max(1_000_000).default(500),
   /** How many backups the folder keeps, of every kind together. Older ones are deleted. */
   BACKUP_KEEP: z.coerce.number().int().min(1).max(365).default(3),
 

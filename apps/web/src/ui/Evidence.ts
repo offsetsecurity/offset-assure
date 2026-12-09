@@ -15,7 +15,7 @@ import { SummaryBand, type Slice } from "./pageParts.js";
 const FRESHNESS: { key: Freshness; label: string; colour: string; text: string; note: string }[] = [
   { key: "stale", label: "Stale", colour: "#D2333D", text: "#B42830", note: "older than 90 days" },
   { key: "due", label: "Due", colour: "#D75A12", text: "#B84C0E", note: "60–90 days" },
-  { key: "ageing", label: "Ageing", colour: "#C47A06", text: "#9A5B00", note: "30–60 days" },
+  { key: "ageing", label: "Ageing", colour: "#A15F00", text: "#9A5B00", note: "30–60 days" },
   { key: "fresh", label: "Fresh", colour: "#14915A", text: "#0E7A4B", note: "within 30 days" },
   { key: "unknown", label: "No date", colour: "#97A0B1", text: "#5D687C", note: "never recorded" },
 ];

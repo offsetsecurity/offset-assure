@@ -3,6 +3,7 @@ import { z } from "zod";
 import { canRead, canWrite, requireAuth, assertCanWrite } from "../auth/rbac.js";
 import { audit } from "../audit/audit.js";
 import { badRequest, notFound } from "../lib/errors.js";
+import { oneAtATime } from "../lib/one-at-a-time.js";
 import { saveStored, type Stored } from "../templates/answers.js";
 import { CONTENT_TYPE, fillAll, fillOne, load, zipOf } from "../templates/documents.js";
 
@@ -24,16 +25,24 @@ const body = z
   })
   .strict();
 
+/**
+ * Filling the documents decompresses, rewrites and compresses every one of
+ * them on the server's single thread, so it is limited: each address may ask
+ * only so often, and only so many fills wait at once (security scan F19).
+ */
+const FILL_RATE = { max: 30, timeWindow: "1 minute" } as const;
+const oneFillAtATime = oneAtATime(4, "The documents are busy being made. Try again in a moment.");
+
 const fileParam = z.object({ file: z.string().regex(/^[\w.-]+\.(docx|xlsx)$/) });
 
 const attachment = (name: string): string => `attachment; filename="${name.replace(/[^\w.-]/g, "_")}"`;
 
 export async function templateRoutes(app: FastifyInstance): Promise<void> {
   /** The questions, the answers so far, and how much of each document is filled. */
-  app.get("/api/v1/templates", { preHandler: canRead }, async () => {
+  app.get("/api/v1/templates", { preHandler: canRead, config: { rateLimit: FILL_RATE } }, async () => {
     const l = await load();
     if (!l) throw notFound("This product's templates cannot be filled in here.");
-    const filled = await fillAll(l);
+    const filled = await oneFillAtATime(() => fillAll(l));
     return {
       manifest: l.manifest,
       answers: l.stored,
@@ -45,7 +54,7 @@ export async function templateRoutes(app: FastifyInstance): Promise<void> {
     };
   });
 
-  app.put("/api/v1/templates/answers", { preHandler: canWrite }, async (request) => {
+  app.put("/api/v1/templates/answers", { preHandler: canWrite, config: { rateLimit: FILL_RATE } }, async (request) => {
     requireAuth(request);
     assertCanWrite(request.user.role);
     const parsed = body.parse(request.body);
@@ -82,20 +91,20 @@ export async function templateRoutes(app: FastifyInstance): Promise<void> {
       after,
     });
     const now = await load();
-    const filled = await fillAll(now!);
+    const filled = await oneFillAtATime(() => fillAll(now!));
     return {
       answers: after,
       status: filled.map((f) => ({ file: f.file, left: f.left, total: f.total })),
     };
   });
 
-  app.get("/api/v1/templates/filled/:file", { preHandler: canRead }, async (request, reply) => {
+  app.get("/api/v1/templates/filled/:file", { preHandler: canRead, config: { rateLimit: FILL_RATE } }, async (request, reply) => {
     requireAuth(request);
     const { file } = fileParam.parse(request.params);
     const l = await load();
     const doc = l?.manifest.documents.find((d) => d.file === file);
     if (!l || !doc) throw notFound("There is no such template.");
-    const filled = await fillOne(doc, l);
+    const filled = await oneFillAtATime(() => fillOne(doc, l));
     return reply
       .header("content-type", CONTENT_TYPE[file.split(".").pop()!]!)
       .header("content-disposition", attachment(file))
@@ -104,11 +113,11 @@ export async function templateRoutes(app: FastifyInstance): Promise<void> {
       .send(filled.data);
   });
 
-  app.get("/api/v1/templates/filled.zip", { preHandler: canRead }, async (request, reply) => {
+  app.get("/api/v1/templates/filled.zip", { preHandler: canRead, config: { rateLimit: FILL_RATE } }, async (request, reply) => {
     requireAuth(request);
     const l = await load();
     if (!l) throw notFound("This product's templates cannot be filled in here.");
-    const files = await fillAll(l);
+    const files = await oneFillAtATime(() => fillAll(l));
     await audit(request, { action: "Filled templates downloaded", entity: "settings", entityId: "templates" });
     return reply
       .header("content-type", "application/zip")

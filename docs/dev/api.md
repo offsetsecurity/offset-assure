@@ -46,8 +46,8 @@ does.
 
 | Method | Path | Who | What |
 |---|---|---|---|
-| GET | `/api/v1/auth/bootstrap` | Anyone | Whether a first administrator still needs to be created |
-| POST | `/api/v1/auth/bootstrap` | Anyone, once | Create the first administrator (`username`, `name`, `email`, `password`). Refused once one exists |
+| GET | `/api/v1/auth/bootstrap` | Anyone | Whether a first administrator still needs to be created, and whether a setup code is asked for |
+| POST | `/api/v1/auth/bootstrap` | Anyone, once | Create the first administrator (`username`, `name`, `email`, `password`, and `setupCode` on an install the network can reach: it is printed in the server log). Refused once one exists |
 | POST | `/api/v1/auth/login` | Anyone | `username`, `password`. 5 failures lock the account for 15 minutes; 20 failures from one address block that address for 15 minutes (429) |
 | POST | `/api/v1/auth/logout` | Signed in | End this session |
 | POST | `/api/v1/auth/forgot` | Anyone | `identifier`. Emails an administrator a temporary password. Same answer whatever you send. 5 per 15 minutes |
