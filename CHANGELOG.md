@@ -17,8 +17,14 @@ Every release is numbered x.y.z, for example 1.4.2:
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-10
+
+Fixes only. Safe to install at any time.
+
 ### Fixed
 - A record in a list (risks, controls, evidence, suppliers and the other registers, Applicability, Gap analysis and the audit trail) now opens from the keyboard: Tab to the row, then Enter or Space. Before, it opened only with a mouse.
+- Text on every screen reaches WCAG AA contrast, including the amber and orange words and the risk heat map.
+- The mock audit says "a supervisor" or "an auditor" to suit the word used in your organisation.
 
 ## [0.4.2] - 2026-12-09
 
