@@ -17,6 +17,9 @@ Every release is numbered x.y.z, for example 1.4.2:
 
 ## [Unreleased]
 
+### Fixed
+- A record in a list (risks, controls, evidence, suppliers and the other registers, Applicability, Gap analysis and the audit trail) now opens from the keyboard: Tab to the row, then Enter or Space. Before, it opened only with a mouse.
+
 ## [0.4.2] - 2026-12-09
 
 ### Security
