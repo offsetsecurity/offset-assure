@@ -42,6 +42,8 @@ Click **Deploy on Railway** above to get your own copy running online in a few m
 
 Railway is an outside hosting service with its own charges; Offset Assure itself is free. On Railway's free plan the copy sleeps when no one is using it, and stops if the monthly free credit runs out. For real use, install it on your own server from the downloads below.
 
+> **About Railway.** Offset Security has no partnership with Railway and does not promote it. We point to it only because it is a quick, easy way to try our products, and it takes a few minutes. Railway is a separate company with its own terms, charges and data handling. Whether you keep real or production data there is your own decision. For real use, we recommend installing on your own server.
+
 ## Download it
 
 **[Releases](../../releases)** — take the newest one.
