@@ -27,8 +27,8 @@ for (const path of envFiles(process.env["INSTALL_KIND"], process.cwd())) loadDot
  * packs/ here - the content is maintained separately, the engine is not.
  * See docs/dev/product-parity.md.
  */
-export const PRODUCTS = ["assure"] as const;
-export type Product = (typeof PRODUCTS)[number];
+const PRODUCTS = ["assure"] as const;
+type Product = (typeof PRODUCTS)[number];
 
 /**
  * There is one edition and it is free. Named rather than assumed, so the
@@ -44,7 +44,7 @@ export type Product = (typeof PRODUCTS)[number];
  */
 export const EDITION = "";
 
-export const PRODUCT_META: Record<Product, { name: string; framework: string }> = {
+const PRODUCT_META: Record<Product, { name: string; framework: string }> = {
   assure: { name: "Offset Assure", framework: "ISO/IEC 27001:2022" },
 };
 

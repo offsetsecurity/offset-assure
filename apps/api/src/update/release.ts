@@ -27,7 +27,7 @@ export interface FileArtifact {
   size: number;
 }
 
-export interface DockerArtifact {
+interface DockerArtifact {
   /** Repository without tag or digest, e.g. ghcr.io/offsetsecurity/offset-ascend. */
   image: string;
   /** sha256:… — images are always pulled by digest, never by a movable tag. */
@@ -67,16 +67,6 @@ export function releaseUrlFor(product: string): string {
   }
   return `https://github.com/${RELEASE_REPO}/releases/latest/download/release.json`;
 }
-
-/**
- * The address installs made before the split still use.
- *
- * Those copies were built with this compiled in and go on asking for it, so
- * the old page stays where it is and they keep updating from it until they are
- * reinstalled. Nothing new points here.
- */
-export const LEGACY_RELEASE_URL =
-  "https://github.com/offsetsecurity/grc-suite-releases/releases/latest/download/release.json";
 
 /**
  * Public keys whose signatures are accepted, as base64url raw Ed25519 keys.

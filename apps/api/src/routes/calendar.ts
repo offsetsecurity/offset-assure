@@ -17,7 +17,7 @@ import { todayIso, dayIso } from "../lib/time.js";
  * date on the register it came from.
  */
 
-export interface CalendarItem {
+interface CalendarItem {
   kind: string;
   /** The screen it lives on, for the button that takes you there. */
   screen: string;

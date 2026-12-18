@@ -23,7 +23,7 @@ import {
  * feature flags rather than by three separate components.
  */
 
-export const PRIORITIES = ["", "High", "Medium", "Low"] as const;
+const PRIORITIES = ["", "High", "Medium", "Low"] as const;
 
 interface Draft {
   status: ControlStatus;

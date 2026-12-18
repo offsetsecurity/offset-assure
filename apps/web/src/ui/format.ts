@@ -55,7 +55,7 @@ export const STATUS_COLOR: Record<ControlStatus, string> = {
 };
 
 /** CSF function accents. Falls back to the brand navy for other frameworks. */
-export const THEME_COLOR: Record<string, string> = {
+const THEME_COLOR: Record<string, string> = {
   GV: "#5546C8",
   ID: "#0E7490",
   PR: "#2457D6",

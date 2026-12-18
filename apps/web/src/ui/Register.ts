@@ -18,7 +18,7 @@ import { since, localDay } from "./format.js";
  * bespoke interaction that does not generalise.
  */
 
-export type FieldKind =
+type FieldKind =
   | "text" | "textarea" | "date" | "datetime" | "select" | "links" | "link" | "history"
   | "acknowledgements" | "custom" | "info";
 
@@ -37,7 +37,7 @@ const READ_ONLY: ReadonlySet<FieldKind> = new Set<FieldKind>(["history", "acknow
  */
 const DRAWN: ReadonlySet<FieldKind> = new Set<FieldKind>(["custom", "info"]);
 
-export interface FieldSpec {
+interface FieldSpec {
   key: string;
   label: string;
   kind: FieldKind;

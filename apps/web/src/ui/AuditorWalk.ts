@@ -15,7 +15,7 @@ interface Walk { at: number; steps: WalkStep[] }
 
 const KEY = "assure.auditorWalk";
 
-export function readWalk(): Walk | null {
+function readWalk(): Walk | null {
   try {
     const w = JSON.parse(sessionStorage.getItem(KEY) ?? "null") as Walk | null;
     return w && Array.isArray(w.steps) && w.steps.length && w.at >= 0 && w.at < w.steps.length ? w : null;
@@ -32,7 +32,7 @@ export function walkTo(steps: WalkStep[], at: number): void {
   window.location.hash = `#/${step.route}`;
 }
 
-export function endWalk(): void {
+function endWalk(): void {
   try { sessionStorage.removeItem(KEY); } catch { /* nothing kept */ }
 }
 

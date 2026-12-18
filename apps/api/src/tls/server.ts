@@ -26,7 +26,7 @@ const TLS_HANDSHAKE = 0x16;
  * it is written here so that a change of Node, or of the way it is started,
  * cannot quietly lower what the security questionnaire promises.
  */
-export const TLS_MIN_VERSION = "TLSv1.2" as const;
+const TLS_MIN_VERSION = "TLSv1.2" as const;
 
 /** The server this process is serving HTTPS on, if it is. */
 let live: HttpsServer | null = null;

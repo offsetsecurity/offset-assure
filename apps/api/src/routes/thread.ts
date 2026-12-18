@@ -22,7 +22,6 @@ import { ageDaysSql, STALE_DAYS } from "../lib/time.js";
  */
 
 /** Older than this, proof no longer shows the control working now. */
-export { STALE_DAYS };
 
 interface ControlRow { id: string; ref: string; title: string; theme: string; status: string; owner: string; justification: string }
 interface RiskRow { id: string; seq: number; title: string; treatment: string; status: string; owner: string }

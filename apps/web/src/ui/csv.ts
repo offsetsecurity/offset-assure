@@ -21,9 +21,6 @@ const cell = (value: unknown): string => {
   return needsQuotes(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
-/** For tests: one cell exactly as it is written to the file. */
-export const csvCell = cell;
-
 export function toCsv(headers: string[], rows: unknown[][]): string {
   const lines = [headers.map(cell).join(","), ...rows.map((row) => row.map(cell).join(","))];
   return `﻿${lines.join("\r\n")}\r\n`;

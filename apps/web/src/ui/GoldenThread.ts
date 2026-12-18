@@ -27,8 +27,8 @@ import { plural } from "./format.js";
  * mouse move would make the page crawl.
  */
 
-export type Level = "bad" | "warn";
-export interface Problem {
+type Level = "bad" | "warn";
+interface Problem {
   level: Level;
   kind: "untreated" | "noproof" | "stale" | "undated" | "noowner";
   text: string;
@@ -41,7 +41,7 @@ export interface Problem {
  * and the colour is always what the data says today. Green satisfies it, amber
  * partly, red does not.
  */
-export interface ClauseState {
+interface ClauseState {
   clause: string;
   name: string;
   level: "ok" | "warn" | "bad";
@@ -56,11 +56,11 @@ export interface ClauseState {
  * names. `reasons` asks for a written reason on every chosen control, for the
  * products that keep a Statement of Applicability.
  */
-export interface CheckStyle { iso: boolean; reasons: boolean }
+interface CheckStyle { iso: boolean; reasons: boolean }
 const ISO_STYLE: CheckStyle = { iso: true, reasons: true };
 
 /** What is wrong with each part of the thread, and the totals. Shared with Plan. */
-export function analyse(d: ThreadData, withClauses = false, style: CheckStyle = ISO_STYLE) {
+function analyse(d: ThreadData, withClauses = false, style: CheckStyle = ISO_STYLE) {
   const evOf = new Map<string, ThreadEvidence[]>();
   for (const e of d.evidence) for (const c of e.controls) evOf.set(c, [...(evOf.get(c) ?? []), e]);
   const risksOf = new Map<string, ThreadRisk[]>();

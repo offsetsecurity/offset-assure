@@ -83,7 +83,7 @@ function fillTable(tbl: string, rows: string[][]): string {
 const capitalise = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Fills document.xml. Returns the new XML and how many blanks are still yellow. */
-export function fillDocumentXml(xml: string, answers: Answers): { xml: string; left: number } {
+function fillDocumentXml(xml: string, answers: Answers): { xml: string; left: number } {
   let out = dropInstructions(xml);
 
   out = out.replace(/<w:tbl>[\s\S]*?<\/w:tbl>/g, (tbl) => {
@@ -121,7 +121,7 @@ function fillControls(xml: string, answers: Answers): string {
 }
 
 /** How many blanks the template has, on the pages that are kept. */
-export function countBlanks(xml: string): number {
+function countBlanks(xml: string): number {
   return (dropInstructions(xml).match(YELLOW) ?? []).length;
 }
 

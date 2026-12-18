@@ -21,7 +21,7 @@ import { buildDigest, digestRecipients, loadDigest } from "../mail/digest.js";
  *    date, so there is nothing to recompute. A job would only pretend to work.
  */
 
-export interface JobResult {
+interface JobResult {
   summary: string;
 }
 
@@ -106,7 +106,7 @@ export const jobLogPurge: Handler = async () => {
  * Audit retention. Off unless the operator sets a number of days, because an
  * audit trail is evidence and deleting it is their decision, not a default.
  */
-export const auditPurge: Handler = async () => {
+const auditPurge: Handler = async () => {
   const days = config.AUDIT_RETENTION_DAYS;
   if (days === 0) return { summary: "audit retention is off; nothing removed" };
 

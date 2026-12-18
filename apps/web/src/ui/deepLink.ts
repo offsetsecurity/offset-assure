@@ -17,7 +17,7 @@ export interface Target {
 
 const SETTLED = "offset:target-settled";
 
-export function readTarget(route: string): Target | null {
+function readTarget(route: string): Target | null {
   const m = new RegExp(`^#/?${route}/([^?/]+)(?:[?](.*))?$`).exec(window.location.hash);
   if (!m) return null;
   const q = new URLSearchParams(m[2] ?? "");

@@ -19,7 +19,7 @@ import type { Answers } from "./fill.js";
  * template suggests. Anything left is a yellow blank, for Word.
  */
 
-export interface SharedField {
+interface SharedField {
   name: string;
   group: string;
   label: string;
@@ -28,7 +28,7 @@ export interface SharedField {
   long?: boolean;
 }
 
-export interface DocField {
+interface DocField {
   label: string;
   hint: string;
   default: string;
@@ -118,7 +118,7 @@ export async function saveStored(stored: Stored): Promise<void> {
 // ── what the product already knows ───────────────────────────────────────────
 
 /** 3 October 2026. Documents are read by people, not parsed. */
-export function longDate(iso: string | null | undefined): string {
+function longDate(iso: string | null | undefined): string {
   if (!iso) return "";
   const d = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return "";

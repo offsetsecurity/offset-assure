@@ -68,7 +68,7 @@ export interface SmtpSettings {
 /** What the browser is allowed to see: everything except the password. */
 export type SafeSmtp = Omit<SmtpSettings, "passwordEnc"> & { hasPassword: boolean };
 
-export const SMTP_DEFAULTS: SmtpSettings = {
+const SMTP_DEFAULTS: SmtpSettings = {
   provider: "custom",
   enabled: false,
   host: "",

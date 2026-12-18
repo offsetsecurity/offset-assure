@@ -47,7 +47,7 @@ const SETTINGS_KEY = "updates.lastCheck";
  * the Docker socket is the same as handing out the machine, so a Docker install
  * is upgraded by hand with two commands (security scan F1).
  */
-export const DOCKER_MANUAL =
+const DOCKER_MANUAL =
   "A Docker install is upgraded from the command line, not from here. In the folder with compose.yaml run: docker compose pull, then docker compose up -d. Your data is kept. See the Docker guide.";
 
 /** An in-progress state older than this is treated as abandoned, not as blocking. */
@@ -55,7 +55,7 @@ const IN_PROGRESS_STALE_MS = 45 * 60_000;
 
 const IN_PROGRESS = new Set(["queued", "downloading", "installing", "verifying"]);
 
-export function trustedKeys(): string[] {
+function trustedKeys(): string[] {
   const custom = config.UPDATE_TRUSTED_KEYS.split(",").map((k) => k.trim()).filter(Boolean);
   return custom.length ? custom : [...TRUSTED_KEYS];
 }

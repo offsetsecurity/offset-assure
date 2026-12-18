@@ -14,7 +14,7 @@ export const svgW = (svg: string, width: number, height: number, margin?: M): Co
   ({ svg, width, height, ...(margin ? { margin } : {}) }) as unknown as Content;
 
 /** A small ▲ or ▼, drawn: the PDF standard fonts have no such glyph. */
-export const triangle = (dir: "up" | "down", color: string): string =>
+const triangle = (dir: "up" | "down", color: string): string =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="6" height="6" viewBox="0 0 6 6"><path d="${dir === "up" ? "M3 0 L6 6 L0 6 Z" : "M0 0 L6 0 L3 6 Z"}" fill="${color}"/></svg>`;
 
 /** "▲ 12" in a soft pill. */
@@ -118,7 +118,7 @@ export function dots(level: number, target: number): Content {
   return svgW(`<svg xmlns="http://www.w3.org/2000/svg" width="46" height="9" viewBox="0 0 46 9">${s}</svg>`, 46, 9, [0, 2, 0, 0]);
 }
 
-export const scoreTone = (s: number): { fg: string; bg: string } => (s >= 20 ? TONE.down : s >= 12 ? TONE.warn : TONE.up);
+const scoreTone = (s: number): { fg: string; bg: string } => (s >= 20 ? TONE.down : s >= 12 ? TONE.warn : TONE.up);
 export const scoreBox = (s: number): Content => {
   const t = scoreTone(s);
   return { table: { widths: [18], body: [[{ text: String(s), bold: true, fontSize: 8, color: t.fg, fillColor: t.bg, alignment: "center", margin: [0, 1.5, 0, 1.5] }]] }, layout: "noBorders", width: 20 } as unknown as Content;
@@ -134,7 +134,7 @@ export function avatar(name: string): Content {
   );
 }
 
-export const HEAT = ["#eaf3ee", "#f6efd9", "#f3dcbf", "#e8b3a3", "#d98a85"];
+const HEAT = ["#eaf3ee", "#f6efd9", "#f3dcbf", "#e8b3a3", "#d98a85"];
 export function heatGrid(grid: number[][], label: string): Content {
   const band = (l: number, i: number): number => Math.min(4, Math.floor(((l + 1) * (i + 1) - 1) / 5));
   const rows: Content[][] = [];

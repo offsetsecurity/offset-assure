@@ -20,7 +20,7 @@ import { tellNewVersion } from "../lib/record-version.js";
  */
 
 /** The registers that take attachments, by the path their routes use, and their table. */
-export const ATTACHABLE: Record<string, { table: string; label: string }> = {
+const ATTACHABLE: Record<string, { table: string; label: string }> = {
   policies: { table: "policies", label: "Policy" },
   vendors: { table: "vendors", label: "Supplier" },
   training: { table: "training", label: "Training record" },

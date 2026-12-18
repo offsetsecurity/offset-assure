@@ -6,10 +6,6 @@ import { fileURLToPath } from "node:url";
 import { product } from "../config.js";
 import { stampLocal } from "../lib/time.js";
 import { NAVY, MUTED, LINE, safe } from "./pdf-shared.js";
-export { BRAND } from "./pdf-shared.js";
-export { NAVY } from "./pdf-shared.js";
-export { MUTED } from "./pdf-shared.js";
-export { LINE } from "./pdf-shared.js";
 export { safe } from "./pdf-shared.js";
 export { barChart } from "./pdf-charts.js";
 export { stackedBar } from "./pdf-charts.js";
@@ -85,7 +81,7 @@ function loadLogo(): string | null {
 
 const LOGO = loadLogo();
 
-export const styles: StyleDictionary = {
+const styles: StyleDictionary = {
   h1: { fontSize: 20, bold: true, color: NAVY, alignment: "center", margin: [0, 0, 0, 3] },
   h2: { fontSize: 12, bold: true, color: NAVY, margin: [0, 16, 0, 6] },
   lede: { fontSize: 9.5, color: MUTED, alignment: "center", margin: [0, 0, 0, 18] },

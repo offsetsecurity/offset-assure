@@ -178,7 +178,7 @@ const capital = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
  * pack's step ids, so a step only one framework has simply never appears in
  * the other.
  */
-export const INLINE: Record<string, string> = {
+const INLINE: Record<string, string> = {
   "setup.branding": "Fill it in here",
   "scope.written": "Write it here",
   "risk.method": "Write it here",

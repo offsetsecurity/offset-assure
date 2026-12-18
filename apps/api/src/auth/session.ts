@@ -4,9 +4,9 @@ import { query } from "../db/pool.js";
 import { config } from "../config.js";
 import { isoInHours, isoAgo, nowIso } from "../lib/time.js";
 
-export const SESSION_COOKIE = "offset_sid";
-export const CSRF_COOKIE = "offset_csrf";
-export const CSRF_HEADER = "x-csrf-token";
+const SESSION_COOKIE = "offset_sid";
+const CSRF_COOKIE = "offset_csrf";
+const CSRF_HEADER = "x-csrf-token";
 
 /** The four roles, in one place so routes and validation cannot drift apart. */
 export const ROLES = ["admin", "contributor", "auditor", "readonly"] as const;

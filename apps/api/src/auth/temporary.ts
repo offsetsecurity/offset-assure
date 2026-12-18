@@ -34,7 +34,7 @@ const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
  * Sixteen characters in four groups, about 79 bits: far beyond guessing within
  * thirty minutes, even before the account lockout, and easy to type.
  */
-export function generateTemporaryPassword(): string {
+function generateTemporaryPassword(): string {
   const groups: string[] = [];
   for (let g = 0; g < 4; g++) {
     let group = "";

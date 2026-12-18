@@ -21,7 +21,7 @@ import { product } from "../config.js";
  */
 
 /** What kind of thing is owed. Only used to word the email. */
-export type ItemKind = "control" | "task" | "step" | "evidence" | "record";
+type ItemKind = "control" | "task" | "step" | "evidence" | "record";
 
 export interface DueItem {
   kind: ItemKind;

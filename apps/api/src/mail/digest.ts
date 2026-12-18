@@ -38,7 +38,7 @@ export const DIGEST_DEFAULTS: DigestSettings = {
   horizonDays: 14,
 };
 
-export interface DigestSection {
+interface DigestSection {
   heading: string;
   lines: string[];
   /** More rows exist than are listed. */

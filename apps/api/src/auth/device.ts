@@ -22,7 +22,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { config } from "../config.js";
 
-export const DEVICE_COOKIE = "offset_device";
+const DEVICE_COOKIE = "offset_device";
 const DAYS = 30;
 
 /**

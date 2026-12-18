@@ -128,7 +128,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 /** Bookkeeping that changes on every save and says nothing about what changed. */
 const NOT_A_CHANGE = new Set(["updated_at", "updatedAt", "created_at", "createdAt"]);
 
-export interface Change {
+interface Change {
   field: string;
   from: unknown;
   to: unknown;

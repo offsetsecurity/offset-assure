@@ -17,7 +17,7 @@ import { pruneBackups } from "./backup-retention.js";
 
 // ── checking one ─────────────────────────────────────────────────────────────
 
-export const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "db", "migrations");
+const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "db", "migrations");
 
 /**
  * Everything that must be true of a file before it may replace the data.
@@ -157,7 +157,7 @@ export async function inspectBackup(path: string): Promise<BackupMeta | null> {
 
 // ── restoring ────────────────────────────────────────────────────────────────
 
-export let restoring = false;
+let restoring = false;
 
 /** True while a restore is swapping the data. The application answers nothing else meanwhile. */
 export const restoreInProgress = (): boolean => restoring;
