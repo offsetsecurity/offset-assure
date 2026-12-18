@@ -48,7 +48,7 @@ export interface ReadinessWords {
   refs: Partial<Record<"policy" | "finding" | "vendor" | "audit" | "review" | "risk", string>>;
 }
 
-export const DEFAULT_WORDS: ReadinessWords = {
+const DEFAULT_WORDS: ReadinessWords = {
   auditor: "auditor", auditorShort: "auditor", finding: "finding", findings: "findings",
   keyDate: "external audit", ledBy: "Led by", refs: {},
 };
@@ -81,7 +81,7 @@ export async function guideRecords(): Promise<Record<string, string>> {
  * GOVERNANCE (3.1)" becomes "3.1 Leadership and governance". Names already in
  * ordinary case, such as "A.5 Organizational", are left alone.
  */
-export function tidyTheme(v: string): string {
+function tidyTheme(v: string): string {
   if (v !== v.toUpperCase() || !/[A-Z]/.test(v)) return v;
   const num = /\(([\d.]+)\)\s*$/.exec(v)?.[1];
   const words = v.replace(/\([^)]*\)\s*$/, "").replace(/^CYBER SECURITY\s+/, "").trim().toLowerCase();

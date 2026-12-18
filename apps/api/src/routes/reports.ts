@@ -32,7 +32,7 @@ async function available(): Promise<typeof REPORTS> {
  * are made one at a time, a few may wait, and past that the answer is "busy".
  * Each address may also ask only so often.
  */
-export const REPORT_RATE = { max: 20, timeWindow: "1 minute" } as const;
+const REPORT_RATE = { max: 20, timeWindow: "1 minute" } as const;
 const oneRenderAtATime = oneAtATime(4, "Reports are busy being made. Try again in a moment.");
 
 export async function reportRoutes(app: FastifyInstance): Promise<void> {

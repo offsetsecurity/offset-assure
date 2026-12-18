@@ -71,7 +71,7 @@ export const initials = (name: string): string =>
     .slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "-";
 
 /** The words a reader uses for a group of controls, by framework. */
-export async function themeNames(): Promise<Map<string, string>> {
+async function themeNames(): Promise<Map<string, string>> {
   try {
     const names = await readPack<Record<string, string>>("themes.json");
     // SAMA writes "CYBER SECURITY LEADERSHIP AND GOVERNANCE (3.1)"; a board

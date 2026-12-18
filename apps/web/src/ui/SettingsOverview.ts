@@ -19,7 +19,7 @@ import {
  * Nothing here changes anything or contacts anything outside this server.
  */
 
-export type Tone = "on" | "off" | "warn" | "bad";
+type Tone = "on" | "off" | "warn" | "bad";
 
 const DAY = 86_400_000;
 const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? "" : "s"}`;

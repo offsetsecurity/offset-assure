@@ -37,7 +37,7 @@ export interface PackTask {
   template?: string;
 }
 
-export interface PackStage {
+interface PackStage {
   id: string;
   name: string;
   aim: string;
@@ -58,9 +58,9 @@ export interface PackJourney {
  * separate "failing" state, because from the customer's point of view "not
  * done" and "not done and we checked" are the same job.
  */
-export type TaskState = "done" | "not_applicable" | "outstanding";
+type TaskState = "done" | "not_applicable" | "outstanding";
 
-export interface TaskView extends PackTask {
+interface TaskView extends PackTask {
   /** Who is doing it, and where reminders go. Empty until somebody assigns it. */
   owner: string;
   ownerEmail: string;
@@ -76,7 +76,7 @@ export interface TaskView extends PackTask {
   actorName: string;
 }
 
-export interface StageView {
+interface StageView {
   id: string;
   name: string;
   aim: string;

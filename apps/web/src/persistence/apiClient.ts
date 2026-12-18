@@ -7,7 +7,7 @@
  * the whole object into localStorage.
  */
 
-export interface ApiError extends Error {
+interface ApiError extends Error {
   status: number;
   detail?: unknown;
 }
@@ -140,7 +140,7 @@ async function upload<T>(path: string, body: FormData): Promise<T> {
   return payload as T;
 }
 
-export const api = {
+const api = {
   get: <T>(path: string) => request<T>("GET", path),
   post: <T>(path: string, body?: unknown) => request<T>("POST", path, body),
   patch: <T>(path: string, body?: unknown) => request<T>("PATCH", path, body),
@@ -631,7 +631,7 @@ export interface RegisterApi<T extends RegisterRow = RegisterRow> {
   remove: (id: string) => Promise<void>;
 }
 
-export function registerApi<T extends RegisterRow = RegisterRow>(
+function registerApi<T extends RegisterRow = RegisterRow>(
   path: string,
   singular: string,
 ): RegisterApi<T> {
@@ -950,7 +950,7 @@ export const health = () =>
 
 // ── updates ──────────────────────────────────────────────────────────────────
 
-export type InstallKind = "docker" | "linux" | "windows" | "none";
+type InstallKind = "docker" | "linux" | "windows" | "none";
 
 export type UpdateState =
   | "queued" | "downloading" | "installing" | "verifying" | "done" | "failed" | "rolled_back";
@@ -966,7 +966,7 @@ export interface UpdateCheck {
   error: string | null;
 }
 
-export interface UpdateStatus {
+interface UpdateStatus {
   requestId: string;
   version: string;
   from: string;
@@ -1059,7 +1059,7 @@ export interface LikelyFinding {
   controlId?: string;
 }
 
-export interface QuickWin {
+interface QuickWin {
   id: string;
   title: string;
   count: number;
@@ -1196,7 +1196,7 @@ export interface TemplateItem {
   rows?: TemplatePart[][][];
 }
 
-export interface TemplateDocField {
+interface TemplateDocField {
   label: string;
   hint: string;
   default: string;
@@ -1204,7 +1204,7 @@ export interface TemplateDocField {
   context: string;
 }
 
-export interface TemplateSharedField {
+interface TemplateSharedField {
   name: string;
   group: string;
   label: string;
@@ -1278,7 +1278,7 @@ export const backups = {
 
 // ── audit trail ──────────────────────────────────────────────────────────────
 
-export interface AuditChange {
+interface AuditChange {
   field: string;
   from: unknown;
   to: unknown;

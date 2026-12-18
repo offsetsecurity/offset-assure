@@ -13,7 +13,7 @@ type Shape =
   | ["circle", { cx: number; cy: number; r: number }]
   | ["rect", { x: number; y: number; width: number; height: number; rx?: number }];
 
-export const ICON_SHAPES = {
+const ICON_SHAPES = {
   // Plan: a flag at the end of the route
   getready: [["path", { d: "M5 21V4" }], ["path", { d: "M5 4h12l-2.5 4.5L17 13H5" }]],
   // Golden thread: three points joined by one line

@@ -20,7 +20,7 @@ import { assertUnchanged, changedMeanwhile, versioned } from "../lib/record-vers
  * here instead and the behaviour is defined once.
  */
 
-export interface LinkSpec {
+interface LinkSpec {
   /** Join table, e.g. "asset_controls". */
   table: string;
   /** Column in the join table pointing at this entity, e.g. "asset_id". */

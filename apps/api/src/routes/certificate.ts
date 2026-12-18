@@ -96,7 +96,7 @@ function restartHow(): string {
   }
 }
 
-export function certificateStatus() {
+function certificateStatus() {
   const now = current();
   const serving = servingHttps() ? "https" : "http";
   const configured = now.source !== "none" && !now.problem;

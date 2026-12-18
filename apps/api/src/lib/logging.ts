@@ -19,7 +19,7 @@ import pino from "pino";
 import { config, logToFile } from "../config.js";
 
 /** Absolute path of the folder holding the log files. */
-export function logDir(): string {
+function logDir(): string {
   return resolve(process.cwd(), config.LOG_DIR);
 }
 

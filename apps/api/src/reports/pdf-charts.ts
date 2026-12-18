@@ -7,7 +7,7 @@ import { BRAND, LINE, safe } from "./pdf-shared.js";
 // Drawn with pdfmake's own shapes, so a report has pictures without a charting
 // library or a headless browser on the customer's server.
 
-export const TRACK = "#eef2f8";
+const TRACK = "#eef2f8";
 
 /** One labelled bar per row, with the figure at the end. */
 export function barChart(items: { label: string; pct: number; note: string }[]): Content {

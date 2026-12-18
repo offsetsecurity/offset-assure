@@ -10,7 +10,7 @@ import { conflict } from "./errors.js";
  * of silently overwriting theirs. No header (an older page, a script): no
  * check, as before.
  */
-export const RECORD_VERSION_HEADER = "x-record-version";
+const RECORD_VERSION_HEADER = "x-record-version";
 
 export const CHANGED_MEANWHILE =
   "Someone else changed this while you were editing it. Reload the page to see their change, then make yours.";

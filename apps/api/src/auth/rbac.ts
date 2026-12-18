@@ -29,7 +29,7 @@ export function requireAuth(request: FastifyRequest): asserts request is Fastify
 export type Guard = ((request: FastifyRequest, reply: FastifyReply) => Promise<void>) & { allowed: UserRole[] };
 
 /** Route guard: minimum role. Also enforces CSRF on state-changing methods. */
-export function requireRole(minimum: UserRole): Guard {
+function requireRole(minimum: UserRole): Guard {
   const guard = async (request: FastifyRequest, _reply: FastifyReply): Promise<void> => {
     requireAuth(request);
 

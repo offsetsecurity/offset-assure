@@ -21,9 +21,6 @@ export const isoInHours = (hours: number): string => isoIn(hours * 3_600_000);
 
 export const isoAgo = (ms: number): string => new Date(Date.now() - ms).toISOString();
 
-export const isPast = (iso: string | null | undefined): boolean =>
-  !!iso && iso < nowIso();
-
 /**
  * The server's own zone, which on the organisation's server is the
  * organisation's. A Docker container is UTC unless TZ is set in its .env.
@@ -47,7 +44,7 @@ function format(kind: "date" | "stamp"): Intl.DateTimeFormat {
 }
 
 /** The calendar date, YYYY-MM-DD, in the organisation's zone, of a moment (now by default). */
-export function dateIn(when: Date = new Date()): string {
+function dateIn(when: Date = new Date()): string {
   const parts = Object.fromEntries(format("date").formatToParts(when).map((p) => [p.type, p.value]));
   return `${parts["year"]}-${parts["month"]}-${parts["day"]}`;
 }

@@ -167,7 +167,7 @@ export function describe(options: TlsOptions, now = Date.now()): CertificateInfo
 }
 
 /** True when a browser would accept this certificate for `host`. */
-export function covers(info: CertificateInfo, host: string): boolean {
+function covers(info: CertificateInfo, host: string): boolean {
   const h = host.toLowerCase().replace(/^\[|\]$/g, "");
   return info.names.some((n) => {
     const name = n.toLowerCase();

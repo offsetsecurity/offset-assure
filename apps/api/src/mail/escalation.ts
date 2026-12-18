@@ -33,7 +33,7 @@ export const CHAIN_ROLES = [
 
 export const CHAIN_REPEAT_DAYS = 7;
 
-export interface ChainLevel {
+interface ChainLevel {
   role: string;
   name: string;
   email: string;
@@ -48,10 +48,10 @@ export interface EscalationSettings {
 }
 
 const EMAIL_SHAPE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
-export const looksLikeEmail = (s: string): boolean => EMAIL_SHAPE.test(s.trim());
+const looksLikeEmail = (s: string): boolean => EMAIL_SHAPE.test(s.trim());
 
 /** Always four levels, in order, whatever was stored. */
-export function normaliseChain(raw: unknown): ChainLevel[] {
+function normaliseChain(raw: unknown): ChainLevel[] {
   const list = Array.isArray(raw) ? (raw as Partial<ChainLevel>[]) : [];
   return CHAIN_ROLES.map((r, i) => {
     const x = list[i] ?? {};
@@ -86,7 +86,7 @@ export async function saveEscalation(s: EscalationSettings): Promise<void> {
 const labelOf = (l: ChainLevel): string => (l.name ? `${l.name} (${l.role})` : l.role);
 
 /** The email to one level of the chain about one overdue thing. */
-export function buildChainMessage(
+function buildChainMessage(
   item: DueItem, index: number, chain: ChainLevel[], alsoTold: ChainLevel[], today: string,
 ): { subject: string; text: string } {
   const over = -daysBetween(item.due_date, today);

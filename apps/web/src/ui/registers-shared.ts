@@ -35,7 +35,7 @@ export const FINDING_TYPES = [
   "Observation", "Opportunity for improvement", "Minor nonconformity", "Major nonconformity",
 ] as const;
 
-export const TONE: Record<string, string> = {
+const TONE: Record<string, string> = {
   High: "#D2333D", Critical: "#D2333D", Medium: "#A15F00", Low: "#14915A",
   Restricted: "#D2333D", Confidential: "#A15F00", Internal: "#566176", Public: "#14915A",
   Open: "#A15F00", "In Progress": "#2457D6", Investigating: "#2457D6", Contained: "#0E7490",

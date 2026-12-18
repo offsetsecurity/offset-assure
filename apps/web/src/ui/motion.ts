@@ -63,36 +63,3 @@ export function greeting(d = new Date()): string {
   const h = d.getHours();
   return h < 5 ? "Working late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
-
-const CONFETTI = ["#2457D6", "#4F7BFF", "#19B49E", "#6B5BD6", "#F2B33D", "#E8607A"];
-
-/**
- * A short burst when a whole stage of the plan is finished, and a line saying
- * which. It shows once and clears itself; nobody has to dismiss it. Skipped
- * entirely for people who ask their computer for less motion.
- */
-export function Celebrate({ title, onDone }: { title: string; onDone: () => void }): VNode | null {
-  useEffect(() => {
-    const t = setTimeout(onDone, 3600);
-    return () => clearTimeout(t);
-  }, []);
-  const still = reduced();
-  const bits = still ? [] : Array.from({ length: 36 }, (_, i) => {
-    const angle = (i / 36) * Math.PI * 2 + (i % 3) * 0.2;
-    const dist = 120 + ((i * 37) % 140);
-    return {
-      x: Math.cos(angle) * dist, y: Math.sin(angle) * dist * 0.7 - 60,
-      r: (i * 47) % 360, c: CONFETTI[i % CONFETTI.length]!, d: (i % 6) * 18, w: 6 + (i % 3) * 2,
-    };
-  });
-  return html`
-    <div class="celebrate" role="status" aria-live="polite">
-      <div class="celebrate-burst" aria-hidden="true">
-        ${bits.map((b) => html`<i style=${`--x:${b.x}px;--y:${b.y}px;--r:${b.r}deg;background:${b.c};animation-delay:${b.d}ms;width:${b.w}px`}></i>`)}
-      </div>
-      <div class="celebrate-card">
-        <span class="celebrate-tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span>
-        <span><b>Stage complete</b>${title}</span>
-      </div>
-    </div>`;
-}
