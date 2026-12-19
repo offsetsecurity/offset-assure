@@ -17,6 +17,22 @@ Every release is numbered x.y.z, for example 1.4.2:
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-19
+
+Fixes only. Safe to install at any time.
+
+### Added
+- Nothing new.
+
+### Changed
+- The docs now say that Offset has no partnership with Railway, and that keeping your data there is your own choice. (PR 89, no Jira ticket)
+
+### Fixed
+- Code that nothing used was removed, so the product is smaller and easier to keep safe. It works the same for you. (ASSURE-1, PR 90)
+
+### What to do
+Nothing. Install it from Settings, Updates, when you like.
+
 ## [0.4.3] - 2026-12-10
 
 Fixes only. Safe to install at any time.
