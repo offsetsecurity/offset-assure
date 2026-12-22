@@ -125,3 +125,16 @@ Free and open source, under the [Apache License 2.0](LICENSE).
 ---
 
 **Offset Security** — Offset Risk. Enable Growth.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by
+[SignPath Foundation](https://signpath.org). Releases published before signing
+was set up are not signed. Signing is being set up.
+
+- Committers and reviewers: [Farhan Abdullah Khan](https://github.com/FarhanKhan2801), [Khalid](https://github.com/khalid-offset)
+- Approvers (approve each signing request): the same two people
+
+Privacy: this program will not transfer any information to other networked
+systems unless specifically requested by the user or the person installing or
+operating it. See [Privacy and personal data](docs/privacy.md).
