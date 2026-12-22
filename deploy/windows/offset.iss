@@ -38,7 +38,15 @@ AppVersion={#AppVersion}
 ; Shown in Add or remove programs. The shortcut keeps the short name.
 AppVerName={#Display} {#AppVersion}
 AppPublisher=Offset Security
-AppPublisherURL=https://offsetsecurity.example
+AppPublisherURL=https://offsetsecurity.net
+; The file's Details tab. SignPath requires the product name to be the
+; project's name and the version to match the release.
+VersionInfoCompany=Offset Security
+VersionInfoCopyright=Offset Security
+VersionInfoDescription={#Display} setup
+VersionInfoProductName={#Display}
+VersionInfoVersion={#AppVersion}
+VersionInfoProductTextVersion={#AppVersion}
 DefaultDirName={autopf}\Offset Security\{#Display}
 DefaultGroupName=Offset Security
 DisableProgramGroupPage=yes
